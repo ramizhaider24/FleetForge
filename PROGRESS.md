@@ -17,6 +17,8 @@ Docker CLI 29.1.3 (daemon **not verified running**; ROS2/Gazebo not yet attempte
 
 - Scheduling: nearest, priority, deadline (EDF), Hungarian (verified vs brute force), battery-aware feasibility; seeded comparison in BENCHMARKS.md (`python3 scripts/compare_schedulers.py`). 17 tests pass.
 
+- Control: diff-drive kinematics w/ accel limits, PID + anti-windup, waypoint follower, e-stop, step/tracking metrics (docs/CONTROL.md). 24 tests pass. NOT yet wired into the grid sim or visualized.
+
 ## First measured data (seed 1, 1500 ticks, rate 0.08, Release, this machine; single run, not a benchmark suite)
 | planner | robots | completed/released | collisions | planning ms (total) |
 |---|---|---|---|---|
@@ -26,14 +28,14 @@ CBS is ~100-200x slower inside the sim for no meaningful throughput gain here (i
 it is falling back to prioritized). Do not cite as a benchmark; proper suite is TODO.
 
 ## NOT done (honest status: everything below is unimplemented)
-Differential-drive kinematics, PID controller, sensors/EKF, OR-Tools,
+Sensors/EKF, integrating control into fleet sim, OR-Tools,
 task cancellation/reassignment API, dynamic obstacles, breakdown/e-stop injection, deadlock detector (only retry),
 path smoothing, thread pool/parallel planning, OpenCV/ArUco, ROS2/Gazebo, FastAPI+WebSocket, React UI, Playwright,
 Google Benchmark, TSan, coverage, clang-tidy, Docker, CI, Prometheus/Grafana, remaining docs, screenshots, video, showcase.
 
 ## Next steps (suggested order)
 1. (done) scheduling. Remaining scheduling gaps: task cancellation/reassignment API, charging-station reservations.
-2. Diff-drive kinematics + PID + tests; sensors + EKF.
+2. Sensors (odometry/LiDAR/IMU) + EKF + tests.
 3. Thread pool for batch/parallel replanning; Google Benchmark; profile (Instruments/`sample`).
 4. FastAPI bridge (JSON over WebSocket first; protobuf only if justified) + React/Canvas UI.
 5. Docker + ROS2 Humble container (verify daemon first); OpenCV ArUco eval.
