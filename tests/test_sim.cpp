@@ -34,7 +34,7 @@ TEST(Sim, CbsModeCollisionFree) {
   EXPECT_GT(s.metrics().ordersCompleted, 0);
 }
 TEST(Sim, BatteryDrainsAndChargingRestores) {
-  SimConfig c = cfg(1, 1); c.moveDrain = 1.0; c.ticks = 1500; c.orderProb = 0.02;
+  SimConfig c = cfg(1, 1); c.moveDrain = 0.4; c.ticks = 1500; c.orderProb = 0.02;
   Simulation s(c);
   double minB = 100; bool charged = false;
   while (s.tick() < c.ticks) {
@@ -50,4 +50,52 @@ TEST(Sim, DeadRobotIsObstacleNotCollision) {
   SimConfig c = cfg(3, 2); c.initialBattery = 0.5; c.moveDrain = 0.3; c.lowBattery = 0; c.ticks = 400;
   Simulation s(c); s.run();
   EXPECT_EQ(s.metrics().collisions, 0);
+}
+
+#include <algorithm>
+#include <numeric>
+TEST(Hungarian, MatchesBruteForceOnRandomMatrices) {
+  Rng rng(11);
+  for (int it = 0; it < 200; ++it) {
+    int R = 1 + rng.below(5), C = 1 + rng.below(5);
+    std::vector<std::vector<long>> a(R, std::vector<long>(C));
+    for (auto& row : a) for (auto& x : row) x = rng.below(30);
+    auto asg = hungarian(a);
+    long got = 0; int matched = 0;
+    for (int i = 0; i < R; ++i) if (asg[i] >= 0) { got += a[i][asg[i]]; ++matched; }
+    EXPECT_EQ(matched, std::min(R, C));
+    // brute force over permutations of the larger side
+    int n = std::max(R, C);
+    std::vector<int> perm(n); std::iota(perm.begin(), perm.end(), 0);
+    long best = 1L << 40;
+    do {
+      long c = 0;
+      for (int i = 0; i < R; ++i) if (perm[i] < C) c += a[i][perm[i]];
+      int m = 0; for (int i = 0; i < R; ++i) if (perm[i] < C) ++m;
+      if (m == std::min(R, C)) best = std::min(best, c);
+    } while (std::next_permutation(perm.begin(), perm.end()));
+    EXPECT_EQ(got, best);
+  }
+}
+TEST(Scheduler, AllStrategiesCollisionFreeAndProductive) {
+  for (auto k : {SchedulerKind::Nearest, SchedulerKind::Priority, SchedulerKind::Deadline, SchedulerKind::Hungarian}) {
+    SimConfig c = cfg(6, 4); c.scheduler = k;
+    Simulation s(c); s.run();
+    EXPECT_EQ(s.metrics().collisions, 0) << schedulerName(k);
+    EXPECT_GT(s.metrics().ordersCompleted, 10) << schedulerName(k);
+  }
+}
+TEST(Scheduler, PriorityCutsHighPriorityLatencyVsNearestUnderOverload) {
+  // Compared against the nearest scheduler on identical seeds (low-priority latency is survivorship-biased: only completed orders count).
+  auto hiLatency = [](SchedulerKind k) {
+    double sum = 0; int n = 0;
+    for (std::uint64_t seed = 1; seed <= 3; ++seed) {
+      SimConfig c = cfg(4, seed); c.scheduler = k; c.orderProb = 0.15; c.ticks = 1200;
+      Simulation s(c); s.run();
+      const auto& m = s.metrics();
+      if (m.doneByPriority[2]) { sum += double(m.waitSumByPriority[2]) / m.doneByPriority[2]; ++n; }
+    }
+    return n ? sum / n : 1e9;
+  };
+  EXPECT_LT(hiLatency(SchedulerKind::Priority), 0.6 * hiLatency(SchedulerKind::Nearest));
 }

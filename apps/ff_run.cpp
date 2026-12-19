@@ -15,6 +15,7 @@ int main(int argc, char** argv) {
     else if (k == "--rate") c.orderProb = std::stod(v);
     else if (k == "--width") c.width = std::stoi(v);
     else if (k == "--height") c.height = std::stoi(v);
+    else if (k == "--scheduler") { for (auto sk : {ff::SchedulerKind::Nearest, ff::SchedulerKind::Priority, ff::SchedulerKind::Deadline, ff::SchedulerKind::Hungarian}) if (v == ff::schedulerName(sk)) c.scheduler = sk; }
     else if (k == "--planner") c.planner = v == "cbs" ? ff::PlannerKind::Cbs : ff::PlannerKind::Prioritized;
     else { std::fprintf(stderr, "unknown arg %s\n", k.c_str()); return 2; }
   }
@@ -24,12 +25,12 @@ int main(int argc, char** argv) {
   double wall = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
   const auto& m = sim.metrics();
   std::printf(
-      "{\"robots\":%d,\"seed\":%llu,\"planner\":\"%s\",\"ticks\":%d,\"ordersReleased\":%d,\"ordersCompleted\":%d,"
+      "{\"scheduler\":\"%s\",\"robots\":%d,\"seed\":%llu,\"planner\":\"%s\",\"ticks\":%d,\"ordersReleased\":%d,\"ordersCompleted\":%d,"
       "\"deadlineViolations\":%d,\"collisions\":%d,\"replans\":%d,\"planFailures\":%d,\"deadRobots\":%d,"
       "\"totalDistance\":%ld,\"idleRobotTicks\":%ld,\"nodesExpanded\":%lld,\"planningMs\":%.2f,"
-      "\"avgCompletionTicks\":%.1f,\"wallMs\":%.1f,\"msPerTick\":%.4f}\n",
-      c.robots, (unsigned long long)c.seed, c.planner == ff::PlannerKind::Cbs ? "cbs+prioritized-fallback" : "prioritized",
+      "\"avgCompletionTicks\":%.1f,\"avgLatencyHigh\":%.1f,\"avgLatencyLow\":%.1f,\"wallMs\":%.1f,\"msPerTick\":%.4f}\n",
+      ff::schedulerName(c.scheduler), c.robots, (unsigned long long)c.seed, c.planner == ff::PlannerKind::Cbs ? "cbs+prioritized-fallback" : "prioritized",
       m.ticks, m.ordersReleased, m.ordersCompleted, m.deadlineViolations, m.collisions, m.replans, m.planFailures,
-      m.deadRobots, m.totalDistance, m.idleRobotTicks, m.nodesExpanded, m.planningMs, m.avgCompletionTicks, wall,
+      m.deadRobots, m.totalDistance, m.idleRobotTicks, m.nodesExpanded, m.planningMs, m.avgCompletionTicks, m.doneByPriority[2] ? double(m.waitSumByPriority[2]) / m.doneByPriority[2] : 0.0, m.doneByPriority[0] ? double(m.waitSumByPriority[0]) / m.doneByPriority[0] : 0.0, wall,
       wall / m.ticks);
 }

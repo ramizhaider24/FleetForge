@@ -47,44 +47,132 @@ void Simulation::releaseOrders() {
   if (rng_.uniform() < cfg_.orderProb) {
     Order o{static_cast<int>(orders_.size()), pickups_[rng_.below(pickups_.size())],
             dropoffs_[rng_.below(dropoffs_.size())], tick_, tick_ + cfg_.deadlineSlack};
+    double u = rng_.uniform();
+    o.priority = u < cfg_.highPriorityFrac ? 2 : u < cfg_.highPriorityFrac + cfg_.midPriorityFrac ? 1 : 0;
+    o.deadline = tick_ + cfg_.deadlineSlack * (o.priority == 2 ? 1 : o.priority == 1 ? 2 : 3) / 2;
     pending_.push_back(o.id);
     orders_.push_back(o);
     ++m_.ordersReleased;
   }
 }
 
-void Simulation::assign() {
-  // FIFO orders, nearest eligible idle robot by true grid distance (A*).
-  for (auto it = pending_.begin(); it != pending_.end();) {
-    Order& o = orders_[*it];
-    bool pickupBusy = false;
-    for (auto& r : robots_)
-      if (r.mode != RobotMode::Dead && ((r.mode == RobotMode::ToPickup && goalOf(r) == o.pickup))) pickupBusy = true;
-    int best = -1, bestCost = INT_MAX;
-    if (!pickupBusy)
-      for (auto& r : robots_) {
-        bool eligible = (r.mode == RobotMode::Idle || r.mode == RobotMode::ToDock ||
-                         (r.mode == RobotMode::Charging && r.battery >= cfg_.resumeBattery)) &&
-                        r.battery >= cfg_.lowBattery;
-        if (!eligible) continue;
-        SearchResult s = astar(grid_, r.pos, o.pickup);
-        m_.nodesExpanded += s.expanded;
-        if (!s.found || s.cost >= bestCost) continue;
-        // Battery-aware: the whole job (to pickup, to dropoff, back to dock) must fit with a reserve.
-        SearchResult leg = astar(grid_, o.pickup, o.dropoff);
-        SearchResult home = astar(grid_, o.dropoff, r.dock);
-        m_.nodesExpanded += leg.expanded + home.expanded;
-        if (!leg.found || !home.found) continue;
-        if (r.battery - (s.cost + leg.cost + home.cost) * cfg_.moveDrain < cfg_.reserveBattery) continue;
-        best = r.id; bestCost = s.cost;
+const char* schedulerName(SchedulerKind k) {
+  switch (k) {
+    case SchedulerKind::Nearest: return "nearest";
+    case SchedulerKind::Priority: return "priority";
+    case SchedulerKind::Deadline: return "deadline";
+    case SchedulerKind::Hungarian: return "hungarian";
+  }
+  return "?";
+}
+
+std::vector<int> hungarian(const std::vector<std::vector<long>>& a) {
+  const int R = static_cast<int>(a.size());
+  if (R == 0) return {};
+  const int C = static_cast<int>(a[0].size());
+  const bool tr = R > C;  // algorithm needs rows <= cols
+  const int n = tr ? C : R, m = tr ? R : C;
+  auto cost = [&](int i, int j) { return tr ? a[j][i] : a[i][j]; };
+  const long INF = 1L << 60;
+  std::vector<long> u(n + 1, 0), v(m + 1, 0);
+  std::vector<int> p(m + 1, 0), way(m + 1, 0);
+  for (int i = 1; i <= n; ++i) {
+    p[0] = i;
+    int j0 = 0;
+    std::vector<long> minv(m + 1, INF);
+    std::vector<char> used(m + 1, 0);
+    do {
+      used[j0] = 1;
+      int i0 = p[j0], j1 = 0;
+      long delta = INF;
+      for (int j = 1; j <= m; ++j)
+        if (!used[j]) {
+          long cur = cost(i0 - 1, j - 1) - u[i0] - v[j];
+          if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+          if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+        }
+      for (int j = 0; j <= m; ++j) {
+        if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta;
       }
-    if (best < 0) { ++it; continue; }
-    Robot& r = robots_[best];
+      j0 = j1;
+    } while (p[j0] != 0);
+    do { int j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+  }
+  std::vector<int> res(R, -1);
+  for (int j = 1; j <= m; ++j)
+    if (p[j]) { if (tr) res[j - 1] = p[j] - 1; else res[p[j] - 1] = j - 1; }
+  return res;
+}
+
+void Simulation::assign() {
+  if (pending_.empty()) return;
+  std::vector<int> el;
+  for (auto& r : robots_) {
+    bool ok = (r.mode == RobotMode::Idle || r.mode == RobotMode::ToDock ||
+               (r.mode == RobotMode::Charging && r.battery >= cfg_.resumeBattery)) &&
+              r.battery >= cfg_.lowBattery;
+    if (ok) el.push_back(r.id);
+  }
+  if (el.empty()) return;
+  std::vector<int> sorted = pending_;  // FIFO baseline
+  if (cfg_.scheduler == SchedulerKind::Priority)
+    std::stable_sort(sorted.begin(), sorted.end(), [&](int a, int b) { return orders_[a].priority > orders_[b].priority; });
+  else if (cfg_.scheduler == SchedulerKind::Deadline)
+    std::stable_sort(sorted.begin(), sorted.end(), [&](int a, int b) { return orders_[a].deadline < orders_[b].deadline; });
+  // One order per pickup cell per round; skip pickups another robot is already heading to.
+  std::vector<int> cand;
+  std::vector<Cell> used;
+  for (int id : sorted) {
+    Cell pk = orders_[id].pickup;
+    bool busy = std::find(used.begin(), used.end(), pk) != used.end();
+    for (auto& r : robots_) if (r.mode == RobotMode::ToPickup && goalOf(r) == pk) busy = true;
+    if (busy) continue;
+    used.push_back(pk);
+    cand.push_back(id);
+    if (cand.size() >= 2 * el.size()) break;
+  }
+  if (cand.empty()) return;
+  const long BIG = 1'000'000;
+  std::vector<std::vector<long>> cost(el.size(), std::vector<long>(cand.size(), BIG));
+  for (size_t j = 0; j < cand.size(); ++j) {
+    const Order& o = orders_[cand[j]];
+    SearchResult leg = astar(grid_, o.pickup, o.dropoff);
+    m_.nodesExpanded += leg.expanded;
+    if (!leg.found) continue;
+    for (size_t i = 0; i < el.size(); ++i) {
+      const Robot& r = robots_[el[i]];
+      SearchResult s = astar(grid_, r.pos, o.pickup);
+      m_.nodesExpanded += s.expanded;
+      if (!s.found) continue;
+      SearchResult home = astar(grid_, o.dropoff, r.dock);
+      m_.nodesExpanded += home.expanded;
+      if (!home.found) continue;
+      // Battery-aware: the whole job (to pickup, to dropoff, back to dock) must fit with a reserve.
+      if (r.battery - (s.cost + leg.cost + home.cost) * cfg_.moveDrain < cfg_.reserveBattery) continue;
+      cost[i][j] = s.cost;
+    }
+  }
+  std::vector<std::pair<int, int>> pairs;  // (robot id, order id)
+  if (cfg_.scheduler == SchedulerKind::Hungarian) {
+    auto asg = hungarian(cost);
+    for (size_t i = 0; i < el.size(); ++i)
+      if (asg[i] >= 0 && cost[i][asg[i]] < BIG) pairs.push_back({el[i], cand[asg[i]]});
+  } else {
+    std::vector<char> taken(el.size(), 0);
+    for (size_t j = 0; j < cand.size(); ++j) {
+      int best = -1;
+      for (size_t i = 0; i < el.size(); ++i)
+        if (!taken[i] && cost[i][j] < BIG && (best < 0 || cost[i][j] < cost[best][j])) best = static_cast<int>(i);
+      if (best >= 0) { taken[best] = 1; pairs.push_back({el[best], cand[j]}); }
+    }
+  }
+  for (auto [rid, oid] : pairs) {
+    Robot& r = robots_[rid];
     r.mode = RobotMode::ToPickup;
-    r.order = o.id;
-    o.robot = r.id;
+    r.order = oid;
+    orders_[oid].robot = rid;
+    pending_.erase(std::find(pending_.begin(), pending_.end(), oid));
     needReplan_ = true;
-    it = pending_.erase(it);
   }
 }
 
@@ -185,6 +273,8 @@ void Simulation::step() {
           ++m_.ordersCompleted;
           ++r.ordersDone;
           completionSum_ += o.doneTick - o.released;
+          ++m_.doneByPriority[o.priority];
+          m_.waitSumByPriority[o.priority] += o.doneTick - o.released;
           if (o.doneTick > o.deadline) ++m_.deadlineViolations;
           m_.lastCompletionTick = o.doneTick;
           r.order = -1;

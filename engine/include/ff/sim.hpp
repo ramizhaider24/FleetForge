@@ -24,6 +24,13 @@ class Rng {
 };
 
 enum class PlannerKind { Prioritized, Cbs };
+enum class SchedulerKind { Nearest, Priority, Deadline, Hungarian };
+const char* schedulerName(SchedulerKind k);
+
+// Minimum-cost assignment (Hungarian / Kuhn-Munkres, O(n^2 m)). Rows may be fewer or more than cols.
+// Returns, per row, the assigned column or -1 (when rows > cols).
+std::vector<int> hungarian(const std::vector<std::vector<long>>& cost);
+
 enum class RobotMode { Idle, ToPickup, ToDropoff, ToDock, Charging, Dead };
 
 struct SimConfig {
@@ -32,12 +39,14 @@ struct SimConfig {
   double orderProb = 0.05;  // Bernoulli arrival per tick
   int ticks = 1500;
   PlannerKind planner = PlannerKind::Prioritized;
+  SchedulerKind scheduler = SchedulerKind::Nearest;
+  double highPriorityFrac = 0.2, midPriorityFrac = 0.3;  // order priority mix (2 = high, 1 = mid, 0 = low)
   double moveDrain = 0.05, idleDrain = 0.005, chargeRate = 0.5;  // battery % per tick
   double reserveBattery = 5, lowBattery = 20, resumeBattery = 80, initialBattery = 100;
   int deadlineSlack = 300;  // ticks after release
 };
 
-struct Order { int id; Cell pickup, dropoff; int released, deadline, doneTick = -1, robot = -1; };
+struct Order { int id; Cell pickup, dropoff; int released, deadline, priority = 0, doneTick = -1, robot = -1; };
 
 struct Robot {
   int id;
@@ -59,6 +68,8 @@ struct Metrics {
   long long nodesExpanded = 0;
   double planningMs = 0, avgCompletionTicks = 0;
   int lastCompletionTick = 0;
+  int doneByPriority[3] = {0, 0, 0};
+  long long waitSumByPriority[3] = {0, 0, 0};  // completion latency (release -> delivered)
 };
 
 Grid makeWarehouseGrid(int w, int h);
