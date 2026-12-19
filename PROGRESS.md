@@ -1,0 +1,38 @@
+# PROGRESS (read first when resuming)
+
+Last updated: 2026-12-18. Repo: local only, nothing published.
+
+## Environment (inspected)
+macOS 14.7.2, x86_64 Intel i7-9750H (6c/12t), 16 GB RAM, Apple clang 16, CMake 4.5, Node 20, Python 3.14,
+Docker CLI 29.1.3 (daemon **not verified running**; ROS2/Gazebo not yet attempted). No clang-tidy/clang-format installed
+(`brew install llvm` needed). Homebrew `ninja` present but not on PATH; build uses Makefiles.
+
+## Done and verified (commands in parentheses)
+- C++20 engine library `ff_engine`: grid + obstacle inflation, Dijkstra, A* (Manhattan/Euclidean/Chebyshev),
+  reservation table (vertex, edge-swap, parking), space-time A*, prioritized planning, CBS, conflict detection.
+- Deterministic tick-based fleet sim: seeded orders, nearest-robot assignment (A* distance), battery-aware
+  assignment, charging at dock, dead robots as obstacles, joint replanning with priority reordering, collision counting.
+- 14 GoogleTest tests pass, also clean under ASan+UBSan (`./ff test`, `./ff asan`).
+- `ff_run` headless runner emits JSON metrics (`./ff run --robots 8 --seed 1 --rate 0.08`).
+
+## First measured data (seed 1, 1500 ticks, rate 0.08, Release, this machine; single run, not a benchmark suite)
+| planner | robots | completed/released | collisions | planning ms (total) |
+|---|---|---|---|---|
+| prioritized | 4/8/16 | 61/114/129 of 138 | 0 | 32 / 146 / 1427 |
+| CBS (+prioritized fallback) | 4/8/16 | 60/115/129 of 138 | 0 | 5952 / 30864 / 70710 |
+CBS is ~100-200x slower inside the sim for no meaningful throughput gain here (its 200 ms/replan cap is often hit, so
+it is falling back to prioritized). Do not cite as a benchmark; proper suite is TODO.
+
+## NOT done (honest status: everything below is unimplemented)
+Differential-drive kinematics, PID controller, sensors/EKF, hungarian/priority/deadline/OR-Tools scheduling,
+task cancellation/reassignment API, dynamic obstacles, breakdown/e-stop injection, deadlock detector (only retry),
+path smoothing, thread pool/parallel planning, OpenCV/ArUco, ROS2/Gazebo, FastAPI+WebSocket, React UI, Playwright,
+Google Benchmark, TSan, coverage, clang-tidy, Docker, CI, Prometheus/Grafana, remaining docs, screenshots, video, showcase.
+
+## Next steps (suggested order)
+1. Scheduling strategies (priority, Hungarian, deadline) + seeded workload comparison harness (`ff_compare`).
+2. Diff-drive kinematics + PID + tests; sensors + EKF.
+3. Thread pool for batch/parallel replanning; Google Benchmark; profile (Instruments/`sample`).
+4. FastAPI bridge (JSON over WebSocket first; protobuf only if justified) + React/Canvas UI.
+5. Docker + ROS2 Humble container (verify daemon first); OpenCV ArUco eval.
+6. Docs, evidence matrix, CI, portfolio assets. Do not publish without explicit user authorization.

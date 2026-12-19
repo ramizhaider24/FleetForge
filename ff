@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# FleetForge CLI. Implemented: build, test, asan, run, compare. Others are listed in PROGRESS.md.
+set -euo pipefail
+cd "$(dirname "$0")"
+case "${1:-help}" in
+  build)   cmake -S . -B build >/dev/null && cmake --build build -j"$(sysctl -n hw.ncpu 2>/dev/null || nproc)" ;;
+  test)    "$0" build && ./build/ff_tests ;;
+  asan)    cmake -S . -B build-asan -DFF_SANITIZE="address;undefined" -DCMAKE_BUILD_TYPE=Debug >/dev/null && cmake --build build-asan -j8 && ./build-asan/ff_tests ;;
+  run)     shift; "$0" build >/dev/null && ./build/ff_run "$@" ;;
+  compare) shift; "$0" build >/dev/null; for p in prioritized cbs; do ./build/ff_run --planner $p "$@"; done ;;
+  *) echo "usage: ./ff {build|test|asan|run [--robots N --seed S --ticks T --rate R --planner prioritized|cbs]|compare [args]}"; [ "${1:-help}" = help ] || exit 2 ;;
+esac

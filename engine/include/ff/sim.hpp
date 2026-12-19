@@ -1,0 +1,97 @@
+#pragma once
+#include <cstdint>
+#include <vector>
+
+#include "ff/grid.hpp"
+#include "ff/planning.hpp"
+
+namespace ff {
+
+// splitmix64: portable, deterministic across platforms/stdlibs.
+class Rng {
+ public:
+  explicit Rng(std::uint64_t seed) : s_(seed) {}
+  std::uint64_t next() {
+    std::uint64_t z = (s_ += 0x9e3779b97f4a7c15ull);
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
+    z = (z ^ (z >> 27)) * 0x94d049bb133111ebull;
+    return z ^ (z >> 31);
+  }
+  int below(int n) { return static_cast<int>(next() % static_cast<std::uint64_t>(n)); }
+  double uniform() { return static_cast<double>(next() >> 11) / 9007199254740992.0; }
+ private:
+  std::uint64_t s_;
+};
+
+enum class PlannerKind { Prioritized, Cbs };
+enum class RobotMode { Idle, ToPickup, ToDropoff, ToDock, Charging, Dead };
+
+struct SimConfig {
+  int width = 40, height = 24, robots = 5;
+  std::uint64_t seed = 1;
+  double orderProb = 0.05;  // Bernoulli arrival per tick
+  int ticks = 1500;
+  PlannerKind planner = PlannerKind::Prioritized;
+  double moveDrain = 0.05, idleDrain = 0.005, chargeRate = 0.5;  // battery % per tick
+  double reserveBattery = 5, lowBattery = 20, resumeBattery = 80, initialBattery = 100;
+  int deadlineSlack = 300;  // ticks after release
+};
+
+struct Order { int id; Cell pickup, dropoff; int released, deadline, doneTick = -1, robot = -1; };
+
+struct Robot {
+  int id;
+  Cell pos, dock;
+  double battery = 100;
+  RobotMode mode = RobotMode::Idle;
+  int order = -1;
+  std::vector<Cell> plan;
+  int planTick = 0;
+  int distance = 0, idleTicks = 0, ordersDone = 0;
+};
+
+struct Metrics {
+  int ticks = 0, ordersReleased = 0, ordersCompleted = 0, deadlineViolations = 0;
+  int collisions = 0;        // vertex/edge collisions detected in executed motion
+  int replans = 0, planFailures = 0;
+  int deadRobots = 0;
+  long totalDistance = 0, idleRobotTicks = 0;
+  long long nodesExpanded = 0;
+  double planningMs = 0, avgCompletionTicks = 0;
+  int lastCompletionTick = 0;
+};
+
+Grid makeWarehouseGrid(int w, int h);
+
+class Simulation {
+ public:
+  explicit Simulation(SimConfig cfg);
+  void step();
+  void run() { while (tick_ < cfg_.ticks) step(); }
+  int tick() const { return tick_; }
+  const Metrics& metrics() const { return m_; }
+  const std::vector<Robot>& robots() const { return robots_; }
+  const std::vector<Order>& orders() const { return orders_; }
+  const Grid& grid() const { return grid_; }
+  const SimConfig& config() const { return cfg_; }
+
+ private:
+  Cell goalOf(const Robot& r) const;
+  void assign();
+  void replan();
+  void releaseOrders();
+
+  SimConfig cfg_;
+  Grid grid_;
+  Rng rng_;
+  std::vector<Robot> robots_;
+  std::vector<Order> orders_;
+  std::vector<int> pending_;
+  std::vector<Cell> pickups_, dropoffs_;
+  Metrics m_;
+  int tick_ = 0;
+  bool needReplan_ = false;
+  long long completionSum_ = 0;
+};
+
+}  // namespace ff
