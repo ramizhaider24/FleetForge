@@ -10,7 +10,7 @@ All sensors are synthetic (`engine/src/localization.cpp`); results say nothing a
 - EKF state `[x, y, θ, b_g, s]`. Predict: unicycle midpoint model driven by odometry v (corrected by scale state) and gyro w (minus bias state).
   Update: sequential scalar range updates per beam; Jacobian by central finite differences of the raycast; 3σ innovation gate; Joseph-form covariance.
 - Noise levels (low/medium/high) are defined in `kNoise*`; the EKF assumes the true sigmas × `ekfInflation` (2.5, tuned on seeds 100-102, results below use seeds 1-5).
-- Trajectory: 32×16 warehouse grid (1 m cells), ~190 m loop through aisles, driven by the PID follower on the *true* pose so all estimators see identical motion.
+- Trajectory: 32×16 warehouse grid (1 m cells), 108 m route through aisles (~78 s simulated), driven by the PID follower on the *true* pose so all estimators see identical motion.
 
 ## Results (seeds 1-5, mean of runs; `./build/ff_localize 1 5 2.5 0`; raw data in `results/localization_mapped.jsonl`)
 | noise | lidar | runs finished | raw odo pos RMSE (m) | fused pos RMSE (m) | raw yaw RMSE (rad) | fused yaw RMSE (rad) | fused max pos err (m) | mean NEES (ideal 3) | beams rejected |
