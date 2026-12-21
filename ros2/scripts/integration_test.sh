@@ -12,8 +12,11 @@ ros2 topic list > /dev/null 2>&1; sleep 2
 PASS=0; FAIL=0; REPORT=""
 check() {  # name, pattern, command...
   local name="$1" pat="$2"; shift 2
-  local out; out=$("$@" 2>&1)
-  if echo "$out" | grep -qE "$pat"; then PASS=$((PASS+1)); REPORT+="PASS  $name"$'\n'; else FAIL=$((FAIL+1)); REPORT+="FAIL  $name"$'\n'"      output: $(echo "$out" | head -5 | tr '\n' ' ')"$'\n'; fi
+  local out ok=0 try
+  for try in 1 2 3 4 5; do  # DDS discovery can lag on slow CI runners: retry before failing
+    out=$("$@" 2>&1); if echo "$out" | grep -qE "$pat"; then ok=1; break; fi; sleep 3
+  done
+  if [ $ok = 1 ]; then PASS=$((PASS+1)); REPORT+="PASS  $name"$'\n'; else FAIL=$((FAIL+1)); REPORT+="FAIL  $name"$'\n'"      output: $(echo "$out" | head -5 | tr '\n' ' ')"$'\n'; fi
 }
 check "node list has sim_bridge and marker_detector" "sim_bridge" bash -c "ros2 node list | grep -E 'sim_bridge|marker_detector' | sort | tr '\n' ' ' | grep marker_detector"
 check "robot state publisher nodes (URDF) running" "rsp_2" bash -c "ros2 node list | grep rsp"
