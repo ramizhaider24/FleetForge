@@ -1,5 +1,6 @@
 // Headless scenario runner. Prints one JSON object of measured metrics.
 #include <cstdio>
+#include <string>
 #include <cstdlib>
 #include <cstring>
 #include <chrono>

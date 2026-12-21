@@ -57,30 +57,62 @@ std::vector<Point> warehouseLoopRoute(const Grid& g, double cs) {
   return p;
 }
 
-namespace {
-// EKF state [x, y, theta, gyro bias, odometry scale error]
-struct Ekf {
-  static constexpr int NS = 5;
-  Mat x{NS, 1}, P{NS, NS};
-  double sigV, sigW, sigBias;
-  void predict(double v, double wImu, double dt) {
-    double w = wImu - x(3, 0), th = x(2, 0), mid = th + 0.5 * w * dt;
-    double vEff = v / (1 + x(4, 0)), dvds = -v / std::pow(1 + x(4, 0), 2);
-    x(0, 0) += vEff * std::cos(mid) * dt;
-    x(1, 0) += vEff * std::sin(mid) * dt;
-    x(2, 0) = wrapAngle(th + w * dt);
-    Mat F = Mat::identity(NS);
-    F(0, 2) = -vEff * std::sin(mid) * dt; F(1, 2) = vEff * std::cos(mid) * dt; F(2, 3) = -dt;
-    F(0, 4) = dvds * std::cos(mid) * dt; F(1, 4) = dvds * std::sin(mid) * dt;
-    Mat Q(NS, NS);
-    Q(0, 0) = Q(1, 1) = std::pow(sigV * dt, 2) + 1e-8;
-    Q(2, 2) = std::pow(sigW * dt, 2) + 1e-10;
-    Q(3, 3) = sigBias * sigBias * dt + 1e-12;
-    Q(4, 4) = 1e-8 * dt;
-    P = F * P * F.T() + Q;
+PoseEkf::PoseEkf(const Pose& init, const NoiseLevel& N, double inflation, double posSigma, double yawSigma) {
+  x(0, 0) = init.x; x(1, 0) = init.y; x(2, 0) = init.theta;
+  P(0, 0) = P(1, 1) = posSigma * posSigma;
+  P(2, 2) = yawSigma * yawSigma;
+  P(3, 3) = std::pow(0.03, 2);
+  P(4, 4) = std::pow(0.05, 2);
+  sigV = N.odoSigV * inflation; sigW = N.imuSigW * inflation;
+  sigBias = std::max(N.imuBiasWalk * inflation, 1e-4);
+  R = std::pow(N.lidarSigR * inflation, 2);
+}
+
+void PoseEkf::predict(double v, double wImu, double dt) {
+  double w = wImu - x(3, 0), th = x(2, 0), mid = th + 0.5 * w * dt;
+  double vEff = v / (1 + x(4, 0)), dvds = -v / std::pow(1 + x(4, 0), 2);
+  x(0, 0) += vEff * std::cos(mid) * dt;
+  x(1, 0) += vEff * std::sin(mid) * dt;
+  x(2, 0) = wrapAngle(th + w * dt);
+  Mat F = Mat::identity(NS);
+  F(0, 2) = -vEff * std::sin(mid) * dt; F(1, 2) = vEff * std::cos(mid) * dt; F(2, 3) = -dt;
+  F(0, 4) = dvds * std::cos(mid) * dt; F(1, 4) = dvds * std::sin(mid) * dt;
+  Mat Q(NS, NS);
+  Q(0, 0) = Q(1, 1) = std::pow(sigV * dt, 2) + 1e-8;
+  Q(2, 2) = std::pow(sigW * dt, 2) + 1e-10;
+  Q(3, 3) = sigBias * sigBias * dt + 1e-12;
+  Q(4, 4) = 1e-8 * dt;
+  P = F * P * F.T() + Q;
+}
+
+int PoseEkf::updateLidar(const std::vector<double>& z, const Grid& map, double cs, double maxRange) {
+  int rejected = 0;
+  const int beams = static_cast<int>(z.size());
+  for (int b = 0; b < beams; ++b) {
+    double off = 2 * M_PI * b / beams;
+    double ex = x(0, 0), ey = x(1, 0), eth = x(2, 0);
+    double h = raycast(map, cs, ex, ey, eth + off, maxRange);
+    if (h >= maxRange - 1e-9 || h < 1e-6) continue;  // no usable return in the model
+    const double e = 0.02;
+    Mat H(1, NS);
+    H(0, 0) = (raycast(map, cs, ex + e, ey, eth + off, maxRange) - raycast(map, cs, ex - e, ey, eth + off, maxRange)) / (2 * e);
+    H(0, 1) = (raycast(map, cs, ex, ey + e, eth + off, maxRange) - raycast(map, cs, ex, ey - e, eth + off, maxRange)) / (2 * e);
+    H(0, 2) = (raycast(map, cs, ex, ey, eth + e + off, maxRange) - raycast(map, cs, ex, ey, eth - e + off, maxRange)) / (2 * e);
+    double nu = z[b] - h;
+    Mat PHt = P * H.T();
+    double S = (H * PHt)(0, 0) + R;
+    if (nu * nu / S > 9.0) { ++rejected; continue; }  // 3-sigma innovation gate
+    Mat K(NS, 1);
+    for (int k = 0; k < NS; ++k) K(k, 0) = PHt(k, 0) / S;
+    for (int k = 0; k < NS; ++k) x(k, 0) += K(k, 0) * nu;
+    x(2, 0) = wrapAngle(x(2, 0));
+    Mat IKH = Mat::identity(NS) - K * H;  // Joseph form keeps P symmetric positive semidefinite
+    Mat Kt(1, NS); for (int k = 0; k < NS; ++k) Kt(0, k) = K(k, 0);
+    Mat Rm(1, 1, R);
+    P = IKH * P * IKH.T() + K * Rm * Kt;
   }
-};
-}  // namespace
+  return rejected;
+}
 
 LocResult runLocalization(const LocConfig& cfg) {
   LocResult res;
@@ -96,18 +128,10 @@ LocResult runLocalization(const LocConfig& cfg) {
   WaypointFollower follower(path, {}, lim);
 
   Pose raw = truth;  // wheel-odometry dead reckoning from the true start
-  Ekf ekf;
-  ekf.x(0, 0) = truth.x; ekf.x(1, 0) = truth.y; ekf.x(2, 0) = truth.theta;
-  ekf.P(0, 0) = ekf.P(1, 1) = cfg.initPosSigma * cfg.initPosSigma;
-  ekf.P(2, 2) = cfg.initYawSigma * cfg.initYawSigma;
-  ekf.P(3, 3) = std::pow(0.03, 2);
-  ekf.P(4, 4) = std::pow(0.05, 2);
-  ekf.sigV = N.odoSigV * cfg.ekfInflation; ekf.sigW = N.imuSigW * cfg.ekfInflation;
-  ekf.sigBias = std::max(N.imuBiasWalk * cfg.ekfInflation, 1e-4);
+  PoseEkf ekf(truth, N, cfg.ekfInflation, cfg.initPosSigma, cfg.initYawSigma);
   double gyroBias = N.imuBias0 * (rng.uniform() < 0.5 ? -1 : 1);
 
   const int lidarEvery = std::max(1, static_cast<int>(std::lround(cfg.lidarPeriod / cfg.dt)));
-  const double R = std::pow(N.lidarSigR * cfg.ekfInflation, 2);
   double sRawP = 0, sFusP = 0, sRawY = 0, sFusY = 0, sNees = 0;
   long n = 0, nNees = 0;
   const long maxSteps = static_cast<long>(300 / cfg.dt);
@@ -129,31 +153,13 @@ LocResult runLocalization(const LocConfig& cfg) {
     ekf.predict(vOdo, wImu, cfg.dt);
     if (cfg.useLidar && i % lidarEvery == 0) {
       ++res.lidarUpdates;
+      std::vector<double> z(cfg.beams);
       for (int b = 0; b < cfg.beams; ++b) {
         double off = 2 * M_PI * b / cfg.beams;
-        double z = raycast(world, cfg.cellSize, truth.x, truth.y, truth.theta + off, cfg.maxRange) + gauss(rng) * N.lidarSigR;
-        if (rng.uniform() < N.lidarOutlierProb) z = rng.uniform() * cfg.maxRange;
-        double ex = ekf.x(0, 0), ey = ekf.x(1, 0), eth = ekf.x(2, 0);
-        double h = raycast(grid, cfg.cellSize, ex, ey, eth + off, cfg.maxRange);
-        if (h >= cfg.maxRange - 1e-9 || h < 1e-6) continue;  // no usable return in the model
-        const double e = 0.02;
-        Mat H(1, Ekf::NS);
-        H(0, 0) = (raycast(grid, cfg.cellSize, ex + e, ey, eth + off, cfg.maxRange) - raycast(grid, cfg.cellSize, ex - e, ey, eth + off, cfg.maxRange)) / (2 * e);
-        H(0, 1) = (raycast(grid, cfg.cellSize, ex, ey + e, eth + off, cfg.maxRange) - raycast(grid, cfg.cellSize, ex, ey - e, eth + off, cfg.maxRange)) / (2 * e);
-        H(0, 2) = (raycast(grid, cfg.cellSize, ex, ey, eth + e + off, cfg.maxRange) - raycast(grid, cfg.cellSize, ex, ey, eth - e + off, cfg.maxRange)) / (2 * e);
-        double nu = z - h;
-        Mat PHt = ekf.P * H.T();
-        double S = (H * PHt)(0, 0) + R;
-        if (nu * nu / S > 9.0) { ++res.lidarRejected; continue; }  // 3-sigma innovation gate
-        Mat K(Ekf::NS, 1);
-        for (int k = 0; k < Ekf::NS; ++k) K(k, 0) = PHt(k, 0) / S;
-        for (int k = 0; k < Ekf::NS; ++k) ekf.x(k, 0) += K(k, 0) * nu;
-        ekf.x(2, 0) = wrapAngle(ekf.x(2, 0));
-        Mat IKH = Mat::identity(Ekf::NS) - K * H;  // Joseph form keeps P symmetric positive semidefinite
-        Mat Kt(1, Ekf::NS); for (int k = 0; k < Ekf::NS; ++k) Kt(0, k) = K(k, 0);
-        Mat Rm(1, 1, R);
-        ekf.P = IKH * ekf.P * IKH.T() + K * Rm * Kt;
+        z[b] = raycast(world, cfg.cellSize, truth.x, truth.y, truth.theta + off, cfg.maxRange) + gauss(rng) * N.lidarSigR;
+        if (rng.uniform() < N.lidarOutlierProb) z[b] = rng.uniform() * cfg.maxRange;
       }
+      res.lidarRejected += ekf.updateLidar(z, grid, cfg.cellSize, cfg.maxRange);
     }
     // metrics
     double ep = std::hypot(ekf.x(0, 0) - truth.x, ekf.x(1, 0) - truth.y);

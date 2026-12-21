@@ -136,3 +136,51 @@ TEST(Sim, WaitingWithGoalStaysRareAtLargeFleet) {
   EXPECT_LT(double(s.metrics().waitingTicks) / total, 0.02);  // measured ~0.1-0.2%
   EXPECT_EQ(s.metrics().collisions, 0);
 }
+
+// ---- runtime commands ----
+TEST(Commands, SubmitAndCompleteManualOrder) {
+  SimConfig c; c.robots = 2; c.orderProb = 0; c.ticks = 400; Simulation s(c);
+  int id = s.submitOrder({0, 1}, {39, 1}, 2);
+  ASSERT_GE(id, 0);
+  EXPECT_EQ(s.submitOrder({5, 5}, {39, 1}), -1);  // (5,5) is a rack cell
+  s.run();
+  EXPECT_GE(s.orders()[id].doneTick, 0);
+  EXPECT_EQ(s.metrics().collisions, 0);
+}
+TEST(Commands, CancelPendingAndInProgressOrders) {
+  SimConfig c; c.robots = 1; c.orderProb = 0; c.ticks = 600; Simulation s(c);
+  int a = s.submitOrder({0, 1}, {39, 1}), b = s.submitOrder({0, 4}, {39, 4});
+  EXPECT_TRUE(s.cancelOrder(b));       // still pending
+  EXPECT_FALSE(s.cancelOrder(b));      // already cancelled
+  for (int i = 0; i < 20; ++i) s.step();
+  ASSERT_EQ(s.orders()[a].robot, 0);   // a is in progress
+  EXPECT_TRUE(s.cancelOrder(a));
+  s.run();
+  EXPECT_EQ(s.metrics().ordersCompleted, 0);
+  EXPECT_EQ(s.metrics().ordersCancelled, 2);
+  EXPECT_NE(s.robots()[0].mode, RobotMode::ToPickup);
+  EXPECT_FALSE(s.cancelOrder(99));
+}
+TEST(Commands, BreakdownReassignsOrderToAnotherRobot) {
+  SimConfig c; c.robots = 3; c.orderProb = 0; c.ticks = 1500; Simulation s(c);
+  int id = s.submitOrder({0, 1}, {39, 1});
+  for (int i = 0; i < 10; ++i) s.step();
+  int victim = s.orders()[id].robot; ASSERT_GE(victim, 0);
+  EXPECT_TRUE(s.failRobot(victim));
+  EXPECT_FALSE(s.failRobot(victim));
+  s.run();
+  EXPECT_GE(s.orders()[id].doneTick, 0);
+  EXPECT_NE(s.orders()[id].robot, victim);
+  EXPECT_EQ(s.metrics().collisions, 0);
+  EXPECT_TRUE(s.repairRobot(victim));
+}
+TEST(Commands, DynamicObstacleIsAvoidedAndRefusedUnderRobot) {
+  SimConfig c; c.robots = 1; c.orderProb = 0; c.ticks = 800; Simulation s(c);
+  EXPECT_FALSE(s.setObstacle(s.robots()[0].pos, true));
+  for (int x = 0; x <= 12; ++x) EXPECT_TRUE(s.setObstacle({x, 22}, true) || x == 0);  // wall along the first aisle row
+  int id = s.submitOrder({0, 1}, {39, 1});
+  s.run();
+  EXPECT_GE(s.orders()[id].doneTick, 0);
+  EXPECT_EQ(s.metrics().collisions, 0);
+  for (int x = 1; x <= 12; ++x) EXPECT_TRUE(s.grid().blocked({x, 22}));
+}

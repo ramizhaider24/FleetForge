@@ -44,6 +44,19 @@ extern const NoiseLevel kNoiseLow, kNoiseMedium, kNoiseHigh;
 // Exact grid raycast (Amanatides-Woo DDA). Cell size in metres. Out-of-bounds counts as blocked.
 double raycast(const Grid& g, double cellSize, double x, double y, double angle, double maxRange);
 
+// EKF state [x, y, theta, gyro bias, odometry scale error]; predict from odometry v + gyro w, update from LiDAR ranges on a known map.
+class PoseEkf {
+ public:
+  static constexpr int NS = 5;
+  Mat x{NS, 1}, P{NS, NS};
+  double sigV = 0, sigW = 0, sigBias = 0, R = 0;
+  PoseEkf(const Pose& init, const NoiseLevel& noise, double inflation, double posSigma = 0.05, double yawSigma = 0.02);
+  void predict(double vOdo, double wGyro, double dt);
+  // z[b] = measured range of beam b at body angle 2*pi*b/z.size(). Returns the number of beams rejected by the innovation gate.
+  int updateLidar(const std::vector<double>& z, const Grid& map, double cellSize, double maxRange);
+  Pose pose() const { return Pose{x(0, 0), x(1, 0), x(2, 0), 0, 0}; }
+};
+
 struct LocConfig {
   std::uint64_t seed = 1;
   NoiseLevel noise = kNoiseMedium;

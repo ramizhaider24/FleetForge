@@ -1,0 +1,14 @@
+int32 pickup_x
+int32 pickup_y
+int32 dropoff_x
+int32 dropoff_y
+int32 priority
+---
+bool success
+int32 order_id
+int32 completed_tick
+string message
+---
+int32 order_id
+int32 robot_id
+string state     # pending | to_pickup | to_dropoff | done

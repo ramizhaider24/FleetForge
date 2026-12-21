@@ -50,7 +50,7 @@ struct SimConfig {
   int deadlineSlack = 300;  // ticks after release
 };
 
-struct Order { int id; Cell pickup, dropoff; int released, deadline, priority = 0, doneTick = -1, robot = -1; };
+struct Order { int id; Cell pickup, dropoff; int released, deadline, priority = 0, doneTick = -1, robot = -1; bool cancelled = false; };
 
 struct Robot {
   int id;
@@ -67,7 +67,7 @@ struct Metrics {
   int ticks = 0, ordersReleased = 0, ordersCompleted = 0, deadlineViolations = 0;
   int collisions = 0;        // vertex/edge collisions detected in executed motion
   int replans = 0, planFailures = 0, incrementalReplans = 0;
-  int deadRobots = 0;
+  int deadRobots = 0, ordersCancelled = 0, breakdowns = 0, obstacleChanges = 0;
   long totalDistance = 0, idleRobotTicks = 0;
   long long nodesExpanded = 0;
   double planningMs = 0, avgCompletionTicks = 0;
@@ -88,11 +88,21 @@ class Simulation {
   void step();
   void run() { while (tick_ < cfg_.ticks) step(); }
   int tick() const { return tick_; }
+  // ---- runtime commands / fault injection (all deterministic; take effect at the next step) ----
+  int submitOrder(Cell pickup, Cell dropoff, int priority = 0);  // order id, or -1 if a cell is blocked/out of bounds
+  bool cancelOrder(int id);                                      // pending or in progress; false if done/cancelled/unknown
+  bool failRobot(int id);                                        // breakdown: robot stops where it is (obstacle), its order is re-queued
+  bool repairRobot(int id);
+  bool setObstacle(Cell c, bool blocked);                        // dynamic obstacle; refused if a robot stands on the cell
+
   const Metrics& metrics() const { return m_; }
   const std::vector<Robot>& robots() const { return robots_; }
   const std::vector<Order>& orders() const { return orders_; }
   const Grid& grid() const { return grid_; }
   const SimConfig& config() const { return cfg_; }
+  const std::vector<Cell>& pickups() const { return pickups_; }
+  const std::vector<Cell>& dropoffs() const { return dropoffs_; }
+  int pending() const { return static_cast<int>(pending_.size()); }
 
  private:
   Cell goalOf(const Robot& r) const;

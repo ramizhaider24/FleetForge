@@ -44,6 +44,63 @@ Cell Simulation::goalOf(const Robot& r) const {
   }
 }
 
+int Simulation::submitOrder(Cell pickup, Cell dropoff, int priority) {
+  if (grid_.blocked(pickup) || grid_.blocked(dropoff)) return -1;
+  priority = std::clamp(priority, 0, 2);
+  Order o{static_cast<int>(orders_.size()), pickup, dropoff, tick_, tick_ + cfg_.deadlineSlack * (priority == 2 ? 1 : priority == 1 ? 2 : 3) / 2};
+  o.priority = priority;
+  pending_.push_back(o.id);
+  orders_.push_back(o);
+  ++m_.ordersReleased;
+  return o.id;
+}
+
+bool Simulation::cancelOrder(int id) {
+  if (id < 0 || id >= static_cast<int>(orders_.size())) return false;
+  Order& o = orders_[id];
+  if (o.doneTick >= 0 || o.cancelled) return false;
+  o.cancelled = true;
+  ++m_.ordersCancelled;
+  auto it = std::find(pending_.begin(), pending_.end(), id);
+  if (it != pending_.end()) { pending_.erase(it); return true; }
+  if (o.robot >= 0) {
+    Robot& r = robots_[o.robot];
+    if (r.order == id) { r.order = -1; if (r.mode != RobotMode::Dead) { r.mode = RobotMode::Idle; markDirty(r.id); } }
+  }
+  return true;
+}
+
+bool Simulation::failRobot(int id) {
+  if (id < 0 || id >= static_cast<int>(robots_.size()) || robots_[id].mode == RobotMode::Dead) return false;
+  Robot& r = robots_[id];
+  r.mode = RobotMode::Dead;
+  ++m_.breakdowns;
+  if (r.order >= 0 && orders_[r.order].doneTick < 0 && !orders_[r.order].cancelled) { orders_[r.order].robot = -1; pending_.insert(pending_.begin(), r.order); }
+  r.order = -1;
+  markDirty(id);
+  fullReplan_ = true;
+  return true;
+}
+
+bool Simulation::repairRobot(int id) {
+  if (id < 0 || id >= static_cast<int>(robots_.size()) || robots_[id].mode != RobotMode::Dead || robots_[id].battery <= 0) return false;
+  robots_[id].mode = RobotMode::Idle;
+  markDirty(id);
+  fullReplan_ = true;
+  return true;
+}
+
+bool Simulation::setObstacle(Cell c, bool blocked) {
+  if (!grid_.inBounds(c)) return false;
+  if (blocked) for (auto& r : robots_) if (r.pos == c) return false;
+  grid_.setBlocked(c, blocked);
+  ++m_.obstacleChanges;
+  needReplan_ = true;
+  fullReplan_ = true;
+  for (auto& d : dirty_) d = 1;
+  return true;
+}
+
 void Simulation::releaseOrders() {
   if (tick_ == 0)
     for (int i = 0; i < cfg_.initialOrders; ++i) {

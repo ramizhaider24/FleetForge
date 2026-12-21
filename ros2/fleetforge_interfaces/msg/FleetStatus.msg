@@ -1,0 +1,10 @@
+std_msgs/Header header
+int32 tick
+int32 orders_released
+int32 orders_completed
+int32 orders_cancelled
+int32 orders_pending
+int32 collisions
+int32 replans
+float32 planning_ms_total
+RobotState[] robots

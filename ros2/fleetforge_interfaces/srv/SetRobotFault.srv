@@ -1,0 +1,4 @@
+int32 robot_id
+bool fail        # true = breakdown, false = repair
+---
+bool ok
