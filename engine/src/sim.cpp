@@ -18,7 +18,7 @@ Grid makeWarehouseGrid(int w, int h) {
 Simulation::Simulation(SimConfig cfg)
     : cfg_(cfg), grid_(makeWarehouseGrid(cfg.width, cfg.height)), rng_(cfg.seed) {
   cfg_.robots = std::min(cfg_.robots, cfg_.width);
-  int stations = std::max(2, cfg_.height / 4);
+  int stations = std::min(cfg_.stations > 0 ? cfg_.stations : std::max(2, cfg_.height / 4), cfg_.height - 2);
   for (int i = 0; i < stations; ++i) {
     int y = 1 + i * (cfg_.height - 3) / std::max(1, stations - 1);
     pickups_.push_back({0, y});
@@ -45,6 +45,14 @@ Cell Simulation::goalOf(const Robot& r) const {
 }
 
 void Simulation::releaseOrders() {
+  if (tick_ == 0)
+    for (int i = 0; i < cfg_.initialOrders; ++i) {
+      Order o{static_cast<int>(orders_.size()), pickups_[rng_.below(pickups_.size())], dropoffs_[rng_.below(dropoffs_.size())], 0, cfg_.deadlineSlack * 3};
+      o.priority = 0;
+      pending_.push_back(o.id);
+      orders_.push_back(o);
+      ++m_.ordersReleased;
+    }
   if (rng_.uniform() < cfg_.orderProb) {
     Order o{static_cast<int>(orders_.size()), pickups_[rng_.below(pickups_.size())],
             dropoffs_[rng_.below(dropoffs_.size())], tick_, tick_ + cfg_.deadlineSlack};
@@ -127,7 +135,8 @@ void Simulation::assign() {
     Cell pk = orders_[id].pickup;
     bool busy = std::find(used.begin(), used.end(), pk) != used.end();
     for (auto& r : robots_) if (r.mode == RobotMode::ToPickup && goalOf(r) == pk) busy = true;
-    if (busy) continue;
+    if (busy && cfg_.exclusivePickup) { ++m_.pickupBusySkips; continue; }
+    if (std::find(used.begin(), used.end(), pk) != used.end()) continue;
     used.push_back(pk);
     cand.push_back(id);
     if (cand.size() >= 2 * el.size()) break;
@@ -303,6 +312,8 @@ void Simulation::step() {
       if (r.order >= 0 && orders_[r.order].doneTick < 0) { orders_[r.order].robot = -1; pending_.insert(pending_.begin(), r.order); r.order = -1; }
       continue;
     }
+    ++m_.modeTicks[static_cast<int>(r.mode)];
+    if (!moved && (r.mode == RobotMode::ToPickup || r.mode == RobotMode::ToDropoff || r.mode == RobotMode::ToDock)) ++m_.waitingTicks;
     if (!moved && r.mode != RobotMode::Charging && !(r.mode == RobotMode::Idle && r.pos == r.dock)) { ++r.idleTicks; ++m_.idleRobotTicks; }
     switch (r.mode) {
       case RobotMode::ToPickup:
@@ -338,6 +349,8 @@ void Simulation::step() {
   }
   ++tick_;
   m_.ticks = tick_;
+  m_.queueSum += static_cast<long>(pending_.size());
+  m_.maxQueue = std::max(m_.maxQueue, static_cast<int>(pending_.size()));
   m_.avgCompletionTicks = m_.ordersCompleted ? static_cast<double>(completionSum_) / m_.ordersCompleted : 0;
 }
 

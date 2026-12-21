@@ -116,3 +116,23 @@ TEST(Sim, IncrementalReplanDeterministic) {
   EXPECT_EQ(a.metrics().totalDistance, b.metrics().totalDistance);
   EXPECT_EQ(a.metrics().ordersCompleted, b.metrics().ordersCompleted);
 }
+
+TEST(Saturation, ExclusivePickupPolicyThrottlesLargeFleetsButNotCollisions) {
+  // Regression for the diagnosed saturation: 25 robots, 100-order burst, 6 pickup stations.
+  auto makespan = [](bool exclusive) {
+    SimConfig c; c.robots = 25; c.seed = 1; c.orderProb = 0; c.initialOrders = 100; c.ticks = 6000; c.incrementalReplan = true; c.exclusivePickup = exclusive;
+    Simulation s(c); s.run();
+    EXPECT_EQ(s.metrics().ordersCompleted, 100);
+    EXPECT_EQ(s.metrics().collisions, 0);
+    return s.metrics().lastCompletionTick;
+  };
+  int on = makespan(true), off = makespan(false);
+  EXPECT_LT(off, on * 0.85);
+}
+TEST(Sim, WaitingWithGoalStaysRareAtLargeFleet) {
+  SimConfig c; c.robots = 50; c.width = 58; c.seed = 2; c.orderProb = 0.5; c.ticks = 600; c.incrementalReplan = true;
+  Simulation s(c); s.run();
+  long total = 0; for (long t : s.metrics().modeTicks) total += t;
+  EXPECT_LT(double(s.metrics().waitingTicks) / total, 0.02);  // measured ~0.1-0.2%
+  EXPECT_EQ(s.metrics().collisions, 0);
+}

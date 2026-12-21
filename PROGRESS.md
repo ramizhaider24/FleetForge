@@ -23,6 +23,8 @@ Docker CLI 29.1.3 (daemon **not verified running**; ROS2/Gazebo not yet attempte
 
 - Concurrency/perf: ThreadPool + parallel batch runner (TSan clean), profiling with `sample`, FlatSet optimization (identical output, 2.2x), incremental replanning (opt-in), Google Benchmark micro-suite, fleet-size (1-100 robots) and thread-scaling benchmarks (docs/CONCURRENCY.md, results/). 39 tests pass. Commands: `./ff tsan`, `./ff bench`.
 
+- Saturation investigation (docs/SATURATION.md): root cause = exclusive-pickup assignment rule, fixed (default off); burst-drain makespan within 94-101% of single-robot-cycle ideal at 5-100 robots; 41 tests pass.
+
 ## First measured data (seed 1, 1500 ticks, rate 0.08, Release, this machine; single run, not a benchmark suite)
 | planner | robots | completed/released | collisions | planning ms (total) |
 |---|---|---|---|---|
@@ -40,7 +42,7 @@ coverage, clang-tidy, Docker, CI, Prometheus/Grafana, remaining docs, screenshot
 ## Next steps (suggested order)
 1. (done) scheduling. Remaining scheduling gaps: task cancellation/reassignment API, charging-station reservations.
 2. (done) sensors + EKF. Remaining: wire control+localization into fleet sim.
-3. (done) concurrency/benchmarks. Remaining: deadlock detector, p99 tick latency, CPU/mem over long runs.
+3. (done) concurrency/benchmarks. Remaining: deadlock detector/recovery (still unimplemented), p99 tick latency, CPU/mem over long runs.
 4. FastAPI bridge (JSON over WebSocket first; protobuf only if justified) + React/Canvas UI.
 5. Docker + ROS2 Humble container (verify daemon first); OpenCV ArUco eval.
 6. Docs, evidence matrix, CI, portfolio assets. Do not publish without explicit user authorization.

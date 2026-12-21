@@ -43,6 +43,9 @@ struct SimConfig {
   double highPriorityFrac = 0.2, midPriorityFrac = 0.3;  // order priority mix (2 = high, 1 = mid, 0 = low)
   double moveDrain = 0.05, idleDrain = 0.005, chargeRate = 0.5;  // battery % per tick
   double reserveBattery = 5, lowBattery = 20, resumeBattery = 80, initialBattery = 100;
+  int initialOrders = 0;           // burst of orders released at tick 0 (for makespan / drain experiments)
+  int stations = 0;                // pickup (and dropoff) stations; 0 = auto (height/4, min 2)
+  bool exclusivePickup = false;    // true = at most one robot may head for a given pickup cell (old policy; throttles large fleets, see docs/SATURATION.md)
   bool incrementalReplan = false;  // replan only robots whose goal changed; others keep their plan as fixed reservations
   int deadlineSlack = 300;  // ticks after release
 };
@@ -69,6 +72,10 @@ struct Metrics {
   long long nodesExpanded = 0;
   double planningMs = 0, avgCompletionTicks = 0;
   int lastCompletionTick = 0;
+  // Diagnostics (robot-ticks by mode; waiting = had a goal but did not move this tick)
+  long modeTicks[6] = {0, 0, 0, 0, 0, 0};  // indexed by RobotMode
+  long waitingTicks = 0, queueSum = 0, pickupBusySkips = 0;
+  int maxQueue = 0;
   int doneByPriority[3] = {0, 0, 0};
   long long waitSumByPriority[3] = {0, 0, 0};  // completion latency (release -> delivered)
 };

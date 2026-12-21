@@ -25,7 +25,7 @@ Wall-clock execution time, not simulated throughput. Raw: `results/bench_*.json`
 | 50 | 35671 | 35042 | 16464 | 385 | 92.6x | 179/517 → 183/517 | 0 | 2 |
 | 100 | n/a | n/a | n/a | 1116 | n/a | n/a → 149/517 | 0 | 3 |
 
-Notes: baseline vs rerun shows run-to-run noise (25 robots 3020 vs 3087 ms; one 50-robot seed 37 s vs 50 s). 100 robots was not run on the baseline/flat-set builds (the 50-robot baseline already took 16–37 s per run; no timeout was hit at 240 s). At 50–100 robots the fleet is **congestion-saturated**: only ~35% / ~29% of released orders completed within 1000 ticks (single-width aisles, shared stations). That is a workload/layout limit, not a planner timeout; no deadlocks or collisions were detected, but throughput collapse at this density is a real limitation (see KNOWN_LIMITATIONS.md).
+Notes: baseline vs rerun shows run-to-run noise (25 robots 3020 vs 3087 ms; one 50-robot seed 37 s vs 50 s). 100 robots was not run on the baseline/flat-set builds (the 50-robot baseline already took 16–37 s per run; no timeout was hit at 240 s). At 50–100 robots the fleet is **congestion-saturated**: only ~35% / ~29% of released orders completed within 1000 ticks. **Update:** this was later diagnosed as a scheduler-policy artifact (a one-robot-per-pickup assignment rule) plus a fixed-horizon effect, not physical congestion; see docs/SATURATION.md. Tables in this document were measured with that old policy (all columns equally); the default has since changed (`results/fleet_scaling_exclusive_vs_default.md`).
 
 ## Thread scaling (24 independent sims × 25 robots × 600 ticks, median of 3; checksum identical at every thread count)
 Reference planner (`incremental=0`, heavier per-sim work, 20.8 s single-threaded):
