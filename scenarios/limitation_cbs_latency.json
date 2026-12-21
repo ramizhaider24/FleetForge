@@ -1,0 +1,22 @@
+{
+ "name": "limitation_cbs_latency",
+ "title": "LIMITATION: CBS planning cost",
+ "description": "Same workload as intersection_conflicts but with Conflict-Based Search; optimal but far slower per replan.",
+ "expect": "Collision-free like prioritized planning but planning time is orders of magnitude higher (see BENCHMARKS.md).",
+ "limitation": true,
+ "ticks": 600,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 3,
+  "incremental_replan": false,
+  "planner": "cbs",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 8,
+  "order_rate": 0.12
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": []
+}

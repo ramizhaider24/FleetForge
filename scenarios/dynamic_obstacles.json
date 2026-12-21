@@ -1,0 +1,59 @@
+{
+ "name": "dynamic_obstacles",
+ "title": "Dynamic obstacles",
+ "description": "Blocked cells appear (and one is removed) while robots are moving; plans must be repaired.",
+ "expect": "Zero collisions; replans spike at each obstacle event.",
+ "limitation": false,
+ "ticks": 1500,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 4,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 6,
+  "order_rate": 0.1
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": [
+  {
+   "tick": 150,
+   "cmd": "set_obstacle",
+   "cell": [
+    0,
+    12
+   ],
+   "blocked": true
+  },
+  {
+   "tick": 150,
+   "cmd": "set_obstacle",
+   "cell": [
+    0,
+    13
+   ],
+   "blocked": true
+  },
+  {
+   "tick": 300,
+   "cmd": "set_obstacle",
+   "cell": [
+    39,
+    9
+   ],
+   "blocked": true
+  },
+  {
+   "tick": 600,
+   "cmd": "set_obstacle",
+   "cell": [
+    0,
+    12
+   ],
+   "blocked": false
+  }
+ ]
+}

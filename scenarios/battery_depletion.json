@@ -1,0 +1,24 @@
+{
+ "name": "battery_depletion",
+ "title": "Battery depletion",
+ "description": "Robots start at 35% with high drain; battery-aware dispatch should keep them from stranding.",
+ "expect": "Robots return to dock and charge; some orders wait; check dead robots count.",
+ "limitation": false,
+ "ticks": 2000,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 6,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 6,
+  "order_rate": 0.1,
+  "initial_battery": 35,
+  "move_drain": 0.25
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": []
+}

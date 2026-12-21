@@ -1,0 +1,22 @@
+{
+ "name": "single_robot",
+ "title": "Single robot navigation",
+ "description": "One robot serves a low order rate; baseline for path length and cycle time.",
+ "expect": "Zero collisions; ~100 ticks per order on the 40-column map.",
+ "limitation": false,
+ "ticks": 1500,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 1,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 1,
+  "order_rate": 0.02
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": []
+}

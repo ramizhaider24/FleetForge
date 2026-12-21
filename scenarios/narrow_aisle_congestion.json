@@ -1,0 +1,23 @@
+{
+ "name": "narrow_aisle_congestion",
+ "title": "Narrow aisle congestion",
+ "description": "Twelve robots, only two stations: traffic concentrates in a few single-width aisles.",
+ "expect": "Zero collisions; throughput limited by station geometry; some waiting.",
+ "limitation": false,
+ "ticks": 1500,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 2,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 12,
+  "order_rate": 0.2,
+  "stations": 2
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": []
+}

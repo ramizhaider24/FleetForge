@@ -1,0 +1,22 @@
+{
+ "name": "high_order_volume",
+ "title": "High order volume",
+ "description": "Twenty robots against 0.3 orders per tick; queue grows.",
+ "expect": "Queue length rises; throughput bounded by robot cycle time (see docs/SATURATION.md).",
+ "limitation": false,
+ "ticks": 1500,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 5,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 20,
+  "order_rate": 0.3
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": []
+}

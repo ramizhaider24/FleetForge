@@ -1,39 +1,20 @@
-ROS 2 Humble integration test (2026-12-21T04:38:58Z)
-FAIL  node list has sim_bridge and marker_detector
-      output:  
-FAIL  robot state publisher nodes (URDF) running
-      output:  
-FAIL  odometry topic publishes
-      output: WARNING: topic [/robot_0/odom] does not appear to be published yet Could not determine the type for the passed topic 
-FAIL  LaserScan topic publishes with ranges
-      output: WARNING: topic [/robot_0/scan] does not appear to be published yet Could not determine the type for the passed topic 
-FAIL  fleet status topic publishes
-      output: WARNING: topic [/fleet/status] does not appear to be published yet Could not determine the type for the passed topic 
-FAIL  TF map->robot_0/base_link resolves (map->odom->base_link chain)
-      output: [INFO] [1797827851.716624868] [tf2_echo]: Waiting for transform map ->  robot_0/base_link: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist [INFO] [1797827858.295665579] [tf2_echo]: Waiting for transform map ->  robot_0/base_link: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist [INFO] [1797827878.971787915] [tf2_echo]: Waiting for transform map ->  robot_0/base_link: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist [INFO] [1797827879.972255979] [tf2_echo]: Waiting for transform map ->  robot_0/base_link: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist [INFO] [1797827880.973833775] [tf2_echo]: Waiting for transform map ->  robot_0/base_link: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist 
-FAIL  TF from URDF: robot_0/base_link->laser_link
-      output: [INFO] [1797827886.384076336] [tf2_echo]: Waiting for transform robot_0/base_link ->  robot_0/laser_link: Invalid frame ID "robot_0/base_link" passed to canTransform argument target_frame - frame does not exist [INFO] [1797827891.526234331] [tf2_echo]: Waiting for transform robot_0/base_link ->  robot_0/laser_link: Invalid frame ID "robot_0/base_link" passed to canTransform argument target_frame - frame does not exist [INFO] [1797827892.538211785] [tf2_echo]: Waiting for transform robot_0/base_link ->  robot_0/laser_link: Invalid frame ID "robot_0/base_link" passed to canTransform argument target_frame - frame does not exist [INFO] [1797827893.539324811] [tf2_echo]: Waiting for transform robot_0/base_link ->  robot_0/laser_link: Invalid frame ID "robot_0/base_link" passed to canTransform argument target_frame - frame does not exist [INFO] [1797827894.540904263] [tf2_echo]: Waiting for transform robot_0/base_link ->  robot_0/laser_link: Invalid frame ID "robot_0/base_link" passed to canTransform argument target_frame - frame does not exist 
-FAIL  parameter get robots
-      output: Node not found 
-FAIL  parameter set speed
-      output: Node not found 
-FAIL  service submit_order accepts valid order
-      output: The passed service type is invalid 
-FAIL  service submit_order rejects rack cell
-      output: The passed service type is invalid 
-FAIL  service cancel_order unknown id
-      output: The passed service type is invalid 
-FAIL  action deliver_order completes (with feedback)
-      output: The passed action type is invalid 
-FAIL  service set_robot_fault breakdown
-      output: The passed service type is invalid 
-FAIL  status reflects dead robot
-      output: WARNING: topic [/fleet/status] does not appear to be published yet Could not determine the type for the passed topic 
-FAIL  service set_robot_fault repair
-      output: The passed service type is invalid 
-FAIL  camera image topic publishes
-      output: WARNING: topic [/robot_0/camera/image_raw] does not appear to be published yet Could not determine the type for the passed topic 
-FAIL  ArUco detection published with station type
-      output: WARNING: topic [/fleet/markers] does not appear to be published yet Could not determine the type for the passed topic 
+PASS  node list has sim_bridge and marker_detector
+PASS  robot state publisher nodes (URDF) running
+PASS  odometry topic publishes
+PASS  LaserScan topic publishes with ranges
+PASS  fleet status topic publishes
+PASS  TF map->robot_0/base_link resolves (map->odom->base_link chain)
+PASS  TF from URDF: robot_0/base_link->laser_link
+PASS  parameter get robots
+PASS  parameter set speed
+PASS  service submit_order accepts valid order
+PASS  service submit_order rejects rack cell
+PASS  service cancel_order unknown id
+PASS  action deliver_order completes (with feedback)
+PASS  service set_robot_fault breakdown
+PASS  status reflects dead robot
+PASS  service set_robot_fault repair
+PASS  camera image topic publishes
+PASS  ArUco detection published with station type
 
-PASS=0 FAIL=18
+PASS=18 FAIL=0

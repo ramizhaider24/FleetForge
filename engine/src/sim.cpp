@@ -52,6 +52,7 @@ int Simulation::submitOrder(Cell pickup, Cell dropoff, int priority) {
   pending_.push_back(o.id);
   orders_.push_back(o);
   ++m_.ordersReleased;
+  emit("order_submitted", -1, o.id);
   return o.id;
 }
 
@@ -61,6 +62,7 @@ bool Simulation::cancelOrder(int id) {
   if (o.doneTick >= 0 || o.cancelled) return false;
   o.cancelled = true;
   ++m_.ordersCancelled;
+  emit("order_cancelled", o.robot, id);
   auto it = std::find(pending_.begin(), pending_.end(), id);
   if (it != pending_.end()) { pending_.erase(it); return true; }
   if (o.robot >= 0) {
@@ -75,6 +77,7 @@ bool Simulation::failRobot(int id) {
   Robot& r = robots_[id];
   r.mode = RobotMode::Dead;
   ++m_.breakdowns;
+  emit("robot_failed", id, r.order);
   if (r.order >= 0 && orders_[r.order].doneTick < 0 && !orders_[r.order].cancelled) { orders_[r.order].robot = -1; pending_.insert(pending_.begin(), r.order); }
   r.order = -1;
   markDirty(id);
@@ -85,6 +88,7 @@ bool Simulation::failRobot(int id) {
 bool Simulation::repairRobot(int id) {
   if (id < 0 || id >= static_cast<int>(robots_.size()) || robots_[id].mode != RobotMode::Dead || robots_[id].battery <= 0) return false;
   robots_[id].mode = RobotMode::Idle;
+  emit("robot_repaired", id, -1);
   markDirty(id);
   fullReplan_ = true;
   return true;
@@ -95,6 +99,7 @@ bool Simulation::setObstacle(Cell c, bool blocked) {
   if (blocked) for (auto& r : robots_) if (r.pos == c) return false;
   grid_.setBlocked(c, blocked);
   ++m_.obstacleChanges;
+  emit(blocked ? "obstacle_added" : "obstacle_removed", -1, -1, std::to_string(c.x) + "," + std::to_string(c.y));
   needReplan_ = true;
   fullReplan_ = true;
   for (auto& d : dirty_) d = 1;
@@ -109,6 +114,7 @@ void Simulation::releaseOrders() {
       pending_.push_back(o.id);
       orders_.push_back(o);
       ++m_.ordersReleased;
+      emit("order_released", -1, o.id);
     }
   if (rng_.uniform() < cfg_.orderProb) {
     Order o{static_cast<int>(orders_.size()), pickups_[rng_.below(pickups_.size())],
@@ -119,6 +125,7 @@ void Simulation::releaseOrders() {
     pending_.push_back(o.id);
     orders_.push_back(o);
     ++m_.ordersReleased;
+    emit("order_released", -1, o.id);
   }
 }
 
@@ -236,6 +243,7 @@ void Simulation::assign() {
   for (auto [rid, oid] : pairs) {
     Robot& r = robots_[rid];
     r.mode = RobotMode::ToPickup;
+    emit("order_assigned", rid, oid);
     r.order = oid;
     orders_[oid].robot = rid;
     pending_.erase(std::find(pending_.begin(), pending_.end(), oid));
@@ -294,6 +302,7 @@ std::vector<std::vector<int>> findWaitCycles(const std::vector<int>& w) {
 }
 
 void Simulation::abandonOrder(Robot& r) {
+  const int o_id_for_event = r.order;
   if (r.order >= 0) {
     Order& o = orders_[r.order];
     o.robot = -1;
@@ -304,6 +313,7 @@ void Simulation::abandonOrder(Robot& r) {
   r.mode = r.pos == r.dock ? RobotMode::Idle : RobotMode::ToDock;
   r.stillTicks = 0;
   ++m_.recoveries;
+  emit("recovery_abandon_order", r.id, o_id_for_event);
   markDirty(r.id);
   fullReplan_ = true;
 }
@@ -327,10 +337,11 @@ void Simulation::detectStuck() {
     Robot& r = robots_[i];
     if (r.stillTicks == cfg_.stuckTicks) {
       ++m_.stuckEvents;
+      emit("robot_stuck", i, r.order);
       recoveryFront_.push_back(i);
       fullReplan_ = needReplan_ = true;
       for (auto& c : findWaitCycles(waits))
-        if (std::find(c.begin(), c.end(), i) != c.end() && *std::min_element(c.begin(), c.end()) == i) ++m_.deadlocks;
+        if (std::find(c.begin(), c.end(), i) != c.end() && *std::min_element(c.begin(), c.end()) == i) { ++m_.deadlocks; emit("deadlock_detected", i, -1, std::to_string(c.size()) + " robots"); }
     } else if (r.stillTicks >= 3 * cfg_.stuckTicks) {
       abandonOrder(r);
     }
@@ -437,7 +448,7 @@ void Simulation::step() {
       if (!moved && r.pos == r.dock) r.battery = std::min(100.0, r.battery + cfg_.chargeRate + cfg_.idleDrain);
     }
     if (r.battery <= 0 && r.mode != RobotMode::Dead) {
-      r.battery = 0; r.mode = RobotMode::Dead; ++m_.deadRobots; markDirty(r.id); fullReplan_ = true;
+      r.battery = 0; r.mode = RobotMode::Dead; ++m_.deadRobots; emit("battery_depleted", r.id, r.order); markDirty(r.id); fullReplan_ = true;
       if (r.order >= 0 && orders_[r.order].doneTick < 0) { orders_[r.order].robot = -1; pending_.insert(pending_.begin(), r.order); r.order = -1; }
       continue;
     }
@@ -454,6 +465,7 @@ void Simulation::step() {
           Order& o = orders_[r.order];
           o.doneTick = tick_ + 1;
           ++m_.ordersCompleted;
+          emit("order_completed", r.id, o.id);
           ++r.ordersDone;
           completionSum_ += o.doneTick - o.released;
           ++m_.doneByPriority[o.priority];

@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "ff/grid.hpp"
@@ -66,6 +67,8 @@ struct Robot {
   int stillTicks = 0;  // consecutive ticks with a goal but no movement
 };
 
+struct Event { int tick; std::string type; int robot; int order; std::string msg; };
+
 struct Metrics {
   int ticks = 0, ordersReleased = 0, ordersCompleted = 0, deadlineViolations = 0;
   int collisions = 0;        // vertex/edge collisions detected in executed motion
@@ -105,6 +108,8 @@ class Simulation {
   const Metrics& metrics() const { return m_; }
   const std::vector<Robot>& robots() const { return robots_; }
   const std::vector<Order>& orders() const { return orders_; }
+  // Event log (order lifecycle, faults, recoveries). Capped; the consumer drains it.
+  std::vector<Event> drainEvents() { std::vector<Event> e; e.swap(events_); return e; }
   const Grid& grid() const { return grid_; }
   const SimConfig& config() const { return cfg_; }
   const std::vector<Cell>& pickups() const { return pickups_; }
@@ -116,6 +121,7 @@ class Simulation {
   void assign();
   void replan();
   bool replanIncremental();
+  void emit(const char* type, int robot, int order, std::string msg = {}) { if (events_.size() < 20000) events_.push_back({tick_, type, robot, order, std::move(msg)}); }
   void detectStuck();
   void abandonOrder(Robot& r);
   void markDirty(int id) { dirty_[id] = 1; needReplan_ = true; }
@@ -133,6 +139,7 @@ class Simulation {
   bool needReplan_ = false, fullReplan_ = false;
   std::vector<char> dirty_;
   std::vector<int> recoveryFront_;
+  std::vector<Event> events_;
   long long completionSum_ = 0;
 };
 

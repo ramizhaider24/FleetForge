@@ -1,0 +1,22 @@
+{
+ "name": "intersection_conflicts",
+ "title": "Multi-robot intersection conflicts",
+ "description": "Eight robots with frequent orders share the cross aisles; reservation planning must resolve crossings.",
+ "expect": "Zero collisions, no stuck robots.",
+ "limitation": false,
+ "ticks": 1500,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 3,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 8,
+  "order_rate": 0.12
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": []
+}

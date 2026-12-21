@@ -4,3 +4,10 @@ __pycache__/
 *.o
 .DS_Store
 results/tmp/
+.venv/
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+__pycache__/
+.pytest_cache/

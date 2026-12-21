@@ -1,0 +1,31 @@
+{
+ "name": "warehouse_bottleneck",
+ "title": "Warehouse bottleneck",
+ "description": "Two aisles at the middle of the map are walled off, leaving a single gate between halves.",
+ "expect": "Heavy contention at the gate; reservation planning keeps it collision-free.",
+ "limitation": false,
+ "ticks": 2000,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 10,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 15,
+  "order_rate": 0.2
+ },
+ "patterns": [
+  {
+   "type": "gate",
+   "x0": 15,
+   "x1": 24,
+   "open_y": [
+    9
+   ]
+  }
+ ],
+ "obstacles": [],
+ "timeline": []
+}

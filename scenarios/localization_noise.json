@@ -1,0 +1,23 @@
+{
+ "name": "localization_noise",
+ "title": "Localization noise",
+ "description": "High sensor noise level; EKF fuses odometry, gyro and LiDAR against raw dead reckoning.",
+ "expect": "Fused error stays centimetre-level while raw odometry drifts metres (optimistic synthetic setup).",
+ "limitation": false,
+ "ticks": 800,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 9,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "high",
+  "robots": 4,
+  "order_rate": 0.08,
+  "sensors": true
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": []
+}

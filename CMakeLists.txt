@@ -33,6 +33,8 @@ endif()
 
 add_executable(ff_run apps/ff_run.cpp)
 target_link_libraries(ff_run PRIVATE ff_engine)
+add_executable(ff_server apps/ff_server.cpp)
+target_link_libraries(ff_server PRIVATE ff_engine)
 add_executable(ff_batch apps/ff_batch.cpp)
 target_link_libraries(ff_batch PRIVATE ff_engine)
 add_executable(ff_localize apps/ff_localize.cpp)

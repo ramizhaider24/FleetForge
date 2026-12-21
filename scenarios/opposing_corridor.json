@@ -1,0 +1,29 @@
+{
+ "name": "opposing_corridor",
+ "title": "Opposing robots in a 1-wide corridor",
+ "description": "Left and right zones connected only by one corridor; orders force traffic both ways.",
+ "expect": "Reservation planning serialises traffic through the corridor without head-on collisions; watch waiting time.",
+ "limitation": false,
+ "ticks": 2500,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 1,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 3,
+  "order_rate": 0.03
+ },
+ "patterns": [
+  {
+   "type": "corridor",
+   "y": 9,
+   "x0": 3,
+   "x1": 36
+  }
+ ],
+ "obstacles": [],
+ "timeline": []
+}

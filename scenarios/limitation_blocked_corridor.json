@@ -1,0 +1,41 @@
+{
+ "name": "limitation_blocked_corridor",
+ "title": "LIMITATION: broken robot seals the corridor",
+ "description": "A robot breaks down inside the single corridor; nobody can pass. Exposes that planning cannot route around a sealed aisle.",
+ "expect": "Stuck detection fires; orders are re-queued then abandoned after 3 attempts; repair at tick 700 lets later orders through.",
+ "limitation": true,
+ "ticks": 1500,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 1,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 3,
+  "order_rate": 0.03,
+  "stuck_ticks": 15
+ },
+ "patterns": [
+  {
+   "type": "corridor",
+   "y": 9,
+   "x0": 3,
+   "x1": 36
+  }
+ ],
+ "obstacles": [],
+ "timeline": [
+  {
+   "tick": 40,
+   "cmd": "fail_robot",
+   "robot": 0
+  },
+  {
+   "tick": 700,
+   "cmd": "repair_robot",
+   "robot": 0
+  }
+ ]
+}

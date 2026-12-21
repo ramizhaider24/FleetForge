@@ -1,0 +1,33 @@
+{
+ "name": "robot_failure_mid_task",
+ "title": "Robot failure during task",
+ "description": "A loaded robot breaks down at tick 60; its order must be re-assigned. Repaired at tick 500.",
+ "expect": "Order is re-queued and completed by another robot; broken robot acts as a static obstacle.",
+ "limitation": false,
+ "ticks": 1500,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 8,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 5,
+  "order_rate": 0.08
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": [
+  {
+   "tick": 60,
+   "cmd": "fail_robot",
+   "robot": 0
+  },
+  {
+   "tick": 500,
+   "cmd": "repair_robot",
+   "robot": 0
+  }
+ ]
+}

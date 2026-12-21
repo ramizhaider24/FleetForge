@@ -1,0 +1,24 @@
+{
+ "name": "charging_surge",
+ "title": "Charging surge",
+ "description": "Many robots hit the charge threshold together. Each robot has a private dock, so shared-station contention is NOT modelled.",
+ "expect": "Simultaneous charging; documents the missing charging-station reservation feature.",
+ "limitation": true,
+ "ticks": 2000,
+ "config": {
+  "width": 40,
+  "height": 24,
+  "seed": 7,
+  "incremental_replan": true,
+  "planner": "prioritized",
+  "scheduler": "nearest",
+  "noise_level": "low",
+  "robots": 14,
+  "order_rate": 0.15,
+  "initial_battery": 40,
+  "move_drain": 0.3
+ },
+ "patterns": [],
+ "obstacles": [],
+ "timeline": []
+}
