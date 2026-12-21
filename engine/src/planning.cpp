@@ -13,22 +13,22 @@ constexpr std::uint64_t TMASK = (1ull << 24) - 1;
 
 std::uint64_t cellKey(Cell c) { return (std::uint64_t(c.x) << 10) | std::uint64_t(c.y); }
 std::uint64_t vKey(Cell c, int t) { return (cellKey(c) << 24) | (std::uint64_t(t) & TMASK); }
-std::uint64_t mKey(Cell a, Cell b, int t) {
-  return (cellKey(a) << 44) | (cellKey(b) << 24) | (std::uint64_t(t) & TMASK);
-}
-double msSince(std::chrono::steady_clock::time_point t0) {
-  return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-}
+std::uint64_t mKey(Cell a, Cell b, int t) { return (cellKey(a) << 44) | (cellKey(b) << 24) | (std::uint64_t(t) & TMASK); }
+double msSince(std::chrono::steady_clock::time_point t0) { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); }
 Cell at(const std::vector<Cell>& p, int t) { return t < static_cast<int>(p.size()) ? p[t] : p.back(); }
 }  // namespace
 
 double heuristic(Heuristic h, Cell a, Cell b) {
   double dx = std::abs(a.x - b.x), dy = std::abs(a.y - b.y);
   switch (h) {
-    case Heuristic::Zero: return 0;
-    case Heuristic::Manhattan: return dx + dy;
-    case Heuristic::Euclidean: return std::sqrt(dx * dx + dy * dy);
-    case Heuristic::Chebyshev: return std::max(dx, dy);
+    case Heuristic::Zero:
+      return 0;
+    case Heuristic::Manhattan:
+      return dx + dy;
+    case Heuristic::Euclidean:
+      return std::sqrt(dx * dx + dy * dy);
+    case Heuristic::Chebyshev:
+      return std::max(dx, dy);
   }
   return 0;
 }
@@ -109,8 +109,7 @@ int Reservations::lastBlockedTime(Cell c) const {
   return it == last_.end() ? -1 : it->second;
 }
 
-STResult spaceTimeAStar(const Grid& g, Cell s, Cell goal, const Reservations& res, int maxT,
-                        std::size_t maxExpand, bool stayAtGoal) {
+STResult spaceTimeAStar(const Grid& g, Cell s, Cell goal, const Reservations& res, int maxT, std::size_t maxExpand, bool stayAtGoal) {
   STResult r;
   if (g.blocked(s) || g.blocked(goal)) return r;
   if (stayAtGoal && res.lastBlockedTime(goal) == INT_MAX) return r;  // goal permanently occupied
@@ -121,8 +120,14 @@ STResult spaceTimeAStar(const Grid& g, Cell s, Cell goal, const Reservations& re
     if (!stat.found) return r;
     maxT = std::min(g.size() + res.maxTime() + 2, 2 * static_cast<int>(stat.path.size()) + res.maxTime() + 40);
   }
-  struct Node { Cell c; int t; int parent; };
-  struct QE { int f, t, idx; };
+  struct Node {
+    Cell c;
+    int t;
+    int parent;
+  };
+  struct QE {
+    int f, t, idx;
+  };
   auto cmp = [](const QE& a, const QE& b) { return a.f != b.f ? a.f > b.f : a.t < b.t; };
   std::priority_queue<QE, std::vector<QE>, decltype(cmp)> open(cmp);
   std::vector<Node> nodes{{s, 0, -1}};
@@ -164,19 +169,24 @@ static void finalize(MapfResult& r) {
   }
 }
 
-MapfResult prioritizedPlan(const Grid& g, const std::vector<Cell>& starts, const std::vector<Cell>& goals,
-                           std::vector<int> order, const std::vector<char>& transient) {
+MapfResult prioritizedPlan(const Grid& g, const std::vector<Cell>& starts, const std::vector<Cell>& goals, std::vector<int> order,
+                           const std::vector<char>& transient) {
   auto t0 = std::chrono::steady_clock::now();
   MapfResult r;
   const int n = static_cast<int>(starts.size());
-  if (order.empty()) for (int i = 0; i < n; ++i) order.push_back(i);
+  if (order.empty())
+    for (int i = 0; i < n; ++i) order.push_back(i);
   r.paths.assign(n, {});
   Reservations res;
   for (int a : order) {
     bool trans = !transient.empty() && transient[a] && starts[a] != goals[a];
     STResult p = spaceTimeAStar(g, starts[a], goals[a], res, -1, 2'000'000, !trans);
     r.expanded += p.expanded;
-    if (!p.found) { r.failedAgent = a; r.ms = msSince(t0); return r; }
+    if (!p.found) {
+      r.failedAgent = a;
+      r.ms = msSince(t0);
+      return r;
+    }
     res.addPath(p.path, !trans);
     r.paths[a] = std::move(p.path);
   }
@@ -218,8 +228,7 @@ std::size_t countConflicts(const std::vector<std::vector<Cell>>& paths) {
   return cnt;
 }
 
-MapfResult cbsPlan(const Grid& g, const std::vector<Cell>& starts, const std::vector<Cell>& goals,
-                   std::size_t maxNodes, double timeLimitMs) {
+MapfResult cbsPlan(const Grid& g, const std::vector<Cell>& starts, const std::vector<Cell>& goals, std::size_t maxNodes, double timeLimitMs) {
   auto t0 = std::chrono::steady_clock::now();
   MapfResult out;
   const int n = static_cast<int>(starts.size());
@@ -238,7 +247,11 @@ MapfResult cbsPlan(const Grid& g, const std::vector<Cell>& starts, const std::ve
   for (int a = 0; a < n; ++a) {
     STResult p = spaceTimeAStar(g, starts[a], goals[a], nodes[0].cons[a]);
     out.expanded += p.expanded;
-    if (!p.found) { out.failedAgent = a; out.ms = msSince(t0); return out; }
+    if (!p.found) {
+      out.failedAgent = a;
+      out.ms = msSince(t0);
+      return out;
+    }
     nodes[0].paths.push_back(std::move(p.path));
   }
   nodes[0].cost = costOf(nodes[0].paths);
@@ -246,7 +259,10 @@ MapfResult cbsPlan(const Grid& g, const std::vector<Cell>& starts, const std::ve
   std::priority_queue<QE, std::vector<QE>, std::greater<>> open;
   open.push({nodes[0].cost, 0});
   while (!open.empty()) {
-    if (out.hlNodes >= maxNodes || msSince(t0) > timeLimitMs) { out.limitHit = true; break; }
+    if (out.hlNodes >= maxNodes || msSince(t0) > timeLimitMs) {
+      out.limitHit = true;
+      break;
+    }
     int idx = open.top().second;
     open.pop();
     ++out.hlNodes;

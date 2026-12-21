@@ -20,6 +20,7 @@ class Rng {
   }
   int below(int n) { return static_cast<int>(next() % static_cast<std::uint64_t>(n)); }
   double uniform() { return static_cast<double>(next() >> 11) / 9007199254740992.0; }
+
  private:
   std::uint64_t s_;
 };
@@ -41,7 +42,7 @@ struct SimConfig {
   int ticks = 1500;
   PlannerKind planner = PlannerKind::Prioritized;
   SchedulerKind scheduler = SchedulerKind::Nearest;
-  double highPriorityFrac = 0.2, midPriorityFrac = 0.3;  // order priority mix (2 = high, 1 = mid, 0 = low)
+  double highPriorityFrac = 0.2, midPriorityFrac = 0.3;          // order priority mix (2 = high, 1 = mid, 0 = low)
   double moveDrain = 0.05, idleDrain = 0.005, chargeRate = 0.5;  // battery % per tick
   double reserveBattery = 5, lowBattery = 20, resumeBattery = 80, initialBattery = 100;
   int initialOrders = 0;           // burst of orders released at tick 0 (for makespan / drain experiments)
@@ -50,10 +51,16 @@ struct SimConfig {
   int stuckTicks = 20;             // a robot with a goal that has not moved for this many ticks is 'stuck'
   int maxAttempts = 3;             // an order released back to the queue this many times is abandoned
   bool incrementalReplan = false;  // replan only robots whose goal changed; others keep their plan as fixed reservations
-  int deadlineSlack = 300;  // ticks after release
+  int deadlineSlack = 300;         // ticks after release
 };
 
-struct Order { int id; Cell pickup, dropoff; int released, deadline, priority = 0, doneTick = -1, robot = -1; bool cancelled = false; int attempts = 0; };
+struct Order {
+  int id;
+  Cell pickup, dropoff;
+  int released, deadline, priority = 0, doneTick = -1, robot = -1;
+  bool cancelled = false;
+  int attempts = 0;
+};
 
 struct Robot {
   int id;
@@ -67,11 +74,17 @@ struct Robot {
   int stillTicks = 0;  // consecutive ticks with a goal but no movement
 };
 
-struct Event { int tick; std::string type; int robot; int order; std::string msg; };
+struct Event {
+  int tick;
+  std::string type;
+  int robot;
+  int order;
+  std::string msg;
+};
 
 struct Metrics {
   int ticks = 0, ordersReleased = 0, ordersCompleted = 0, deadlineViolations = 0;
-  int collisions = 0;        // vertex/edge collisions detected in executed motion
+  int collisions = 0;  // vertex/edge collisions detected in executed motion
   int replans = 0, planFailures = 0, incrementalReplans = 0;
   int deadRobots = 0, ordersCancelled = 0, breakdowns = 0, obstacleChanges = 0;
   long totalDistance = 0, idleRobotTicks = 0;
@@ -96,20 +109,26 @@ class Simulation {
  public:
   explicit Simulation(SimConfig cfg);
   void step();
-  void run() { while (tick_ < cfg_.ticks) step(); }
+  void run() {
+    while (tick_ < cfg_.ticks) step();
+  }
   int tick() const { return tick_; }
   // ---- runtime commands / fault injection (all deterministic; take effect at the next step) ----
   int submitOrder(Cell pickup, Cell dropoff, int priority = 0);  // order id, or -1 if a cell is blocked/out of bounds
   bool cancelOrder(int id);                                      // pending or in progress; false if done/cancelled/unknown
   bool failRobot(int id);                                        // breakdown: robot stops where it is (obstacle), its order is re-queued
   bool repairRobot(int id);
-  bool setObstacle(Cell c, bool blocked);                        // dynamic obstacle; refused if a robot stands on the cell
+  bool setObstacle(Cell c, bool blocked);  // dynamic obstacle; refused if a robot stands on the cell
 
   const Metrics& metrics() const { return m_; }
   const std::vector<Robot>& robots() const { return robots_; }
   const std::vector<Order>& orders() const { return orders_; }
   // Event log (order lifecycle, faults, recoveries). Capped; the consumer drains it.
-  std::vector<Event> drainEvents() { std::vector<Event> e; e.swap(events_); return e; }
+  std::vector<Event> drainEvents() {
+    std::vector<Event> e;
+    e.swap(events_);
+    return e;
+  }
   const Grid& grid() const { return grid_; }
   const SimConfig& config() const { return cfg_; }
   const std::vector<Cell>& pickups() const { return pickups_; }
@@ -121,10 +140,15 @@ class Simulation {
   void assign();
   void replan();
   bool replanIncremental();
-  void emit(const char* type, int robot, int order, std::string msg = {}) { if (events_.size() < 20000) events_.push_back({tick_, type, robot, order, std::move(msg)}); }
+  void emit(const char* type, int robot, int order, std::string msg = {}) {
+    if (events_.size() < 20000) events_.push_back({tick_, type, robot, order, std::move(msg)});
+  }
   void detectStuck();
   void abandonOrder(Robot& r);
-  void markDirty(int id) { dirty_[id] = 1; needReplan_ = true; }
+  void markDirty(int id) {
+    dirty_[id] = 1;
+    needReplan_ = true;
+  }
   void releaseOrders();
 
   SimConfig cfg_;

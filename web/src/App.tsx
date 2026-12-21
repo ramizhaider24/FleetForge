@@ -101,7 +101,7 @@ function LiveView({ live, scenarios, dark }: { live: Live; scenarios: ReturnType
 }
 
 function EditorView({ live, dark }: { live: Live; dark: boolean }) {
-  const [cfg, setCfg] = useState({ robots: 6, width: 40, height: 24, seed: 1, order_rate: 0.08, planner: "prioritized", scheduler: "nearest", noise_level: "low" });
+  const [cfg, setCfg] = useState({ robots: 6, width: 40, height: 24, seed: 1, order_rate: 0.08, planner: "prioritized", scheduler: "nearest", noise_level: "low", controller: "kanayama" });
   const [obst, setObst] = useState<[number, number][]>([]);
   const [msg, setMsg] = useState("");
   const toggle = (c: [number, number]) => setObst((o) => o.some((x) => x[0] === c[0] && x[1] === c[1]) ? o.filter((x) => x[0] !== c[0] || x[1] !== c[1]) : [...o, c]);
@@ -113,6 +113,7 @@ function EditorView({ live, dark }: { live: Live; dark: boolean }) {
       <div className="row">{num("robots")}{num("width")}{num("height")}{num("seed")}{num("order_rate", 0.01)}
         <label>planner<select value={cfg.planner} onChange={(e) => setCfg({ ...cfg, planner: e.target.value })}><option>prioritized</option><option>cbs</option></select></label>
         <label>scheduler<select value={cfg.scheduler} onChange={(e) => setCfg({ ...cfg, scheduler: e.target.value })}><option>nearest</option><option>priority</option><option>deadline</option><option>hungarian</option></select></label>
+        <label>controller<select value={cfg.controller} onChange={(e) => setCfg({ ...cfg, controller: e.target.value })}><option value="kanayama">Kanayama</option><option value="pid">PID</option></select></label>
         <label>noise<select value={cfg.noise_level} onChange={(e) => setCfg({ ...cfg, noise_level: e.target.value })}><option>low</option><option>medium</option><option>high</option></select></label></div>
       <p className="note">Click map cells to toggle extra obstacles (shown over the currently loaded layout). {obst.length} added.</p>
       <FleetCanvas live={{ ...live, st: preview, snap: null }} sel={null} onSel={() => {}} onCell={toggle} layers={{ plans: false, trails: false, estimates: false, heat: false }} dark={dark} />

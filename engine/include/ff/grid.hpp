@@ -19,7 +19,9 @@ class Grid {
   int size() const { return w_ * h_; }
   bool inBounds(Cell c) const { return c.x >= 0 && c.y >= 0 && c.x < w_ && c.y < h_; }
   bool blocked(Cell c) const { return !inBounds(c) || blocked_[index(c)] != 0; }
-  void setBlocked(Cell c, bool b = true) { if (inBounds(c)) blocked_[index(c)] = b; }
+  void setBlocked(Cell c, bool b = true) {
+    if (inBounds(c)) blocked_[index(c)] = b;
+  }
   int index(Cell c) const { return c.y * w_ + c.x; }
   Cell cell(int i) const { return {i % w_, i / w_}; }
 

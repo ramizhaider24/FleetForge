@@ -27,7 +27,10 @@ struct Pid {
     if (sat != u && ((u > 0) == (err > 0))) integral -= err * dt;  // anti-windup (conditional integration)
     return sat;
   }
-  void reset() { integral = prevErr = 0; first = true; }
+  void reset() {
+    integral = prevErr = 0;
+    first = true;
+  }
 };
 
 struct Limits {
@@ -36,7 +39,9 @@ struct Limits {
   double maxBrake = 3.0;                  // emergency deceleration, m/s^2
 };
 
-struct Pose { double x = 0, y = 0, theta = 0, v = 0, w = 0; };
+struct Pose {
+  double x = 0, y = 0, theta = 0, v = 0, w = 0;
+};
 
 // Applies acceleration-limited velocity commands, then integrates unicycle kinematics (midpoint heading).
 inline void stepKinematics(Pose& p, double vCmd, double wCmd, const Limits& L, double dt, bool brake = false) {
@@ -51,7 +56,9 @@ inline void stepKinematics(Pose& p, double vCmd, double wCmd, const Limits& L, d
   p.theta = wrapAngle(p.theta + p.w * dt);
 }
 
-struct Point { double x, y; };
+struct Point {
+  double x, y;
+};
 
 struct ControllerConfig {
   Pid linear{1.5, 0.0, 0.0, -1.5, 1.5, 1.0};
@@ -62,8 +69,7 @@ struct ControllerConfig {
 // Waypoint follower: heading PID drives w; distance PID drives v scaled by heading alignment.
 class WaypointFollower {
  public:
-  WaypointFollower(std::vector<Point> path, ControllerConfig cfg, Limits lim)
-      : path_(std::move(path)), cfg_(cfg), lim_(lim) {}
+  WaypointFollower(std::vector<Point> path, ControllerConfig cfg, Limits lim) : path_(std::move(path)), cfg_(cfg), lim_(lim) {}
   bool done() const { return done_; }
   void emergencyStop() { estop_ = true; }
   void clearEmergencyStop() { estop_ = false; }
@@ -74,7 +80,10 @@ class WaypointFollower {
       double d = std::hypot(path_[idx_].x - p.x, path_[idx_].y - p.y);
       bool last = idx_ + 1 == path_.size();
       if (d < (last ? cfg_.goalTol : cfg_.waypointTol)) {
-        if (last) { done_ = true; return {0, 0}; }
+        if (last) {
+          done_ = true;
+          return {0, 0};
+        }
         ++idx_;
         continue;
       }
@@ -86,6 +95,7 @@ class WaypointFollower {
       return {v, w};
     }
   }
+
  private:
   std::vector<Point> path_;
   ControllerConfig cfg_;
@@ -94,16 +104,23 @@ class WaypointFollower {
   bool done_ = false, estop_ = false;
 };
 
-struct StepMetrics { double overshootPct = 0, settlingTime = -1, steadyStateError = 0; bool stable = true; };
+struct StepMetrics {
+  double overshootPct = 0, settlingTime = -1, steadyStateError = 0;
+  bool stable = true;
+};
 
 // y sampled every dt, response to a step from y[0] to `target`. Settling = last time outside +-band*|target - y0|.
 inline StepMetrics analyzeStep(const std::vector<double>& y, double target, double dt, double band = 0.02) {
   StepMetrics m;
   double y0 = y.front(), span = target - y0, peak = y0;
-  for (double v : y) { if (!std::isfinite(v)) m.stable = false; peak = span >= 0 ? std::max(peak, v) : std::min(peak, v); }
+  for (double v : y) {
+    if (!std::isfinite(v)) m.stable = false;
+    peak = span >= 0 ? std::max(peak, v) : std::min(peak, v);
+  }
   m.overshootPct = std::max(0.0, (peak - target) / span * 100.0);
   int lastOut = -1;
-  for (int i = 0; i < static_cast<int>(y.size()); ++i) if (std::fabs(y[i] - target) > band * std::fabs(span)) lastOut = i;
+  for (int i = 0; i < static_cast<int>(y.size()); ++i)
+    if (std::fabs(y[i] - target) > band * std::fabs(span)) lastOut = i;
   m.settlingTime = lastOut + 1 >= static_cast<int>(y.size()) ? -1 : (lastOut + 1) * dt;
   m.steadyStateError = std::fabs(y.back() - target);
   return m;

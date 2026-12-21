@@ -24,6 +24,7 @@ std::vector<BatchEntry> runBatch(const std::vector<SimConfig>& cfgs, std::size_t
   }
   ThreadPool pool(threads);
   std::vector<std::future<BatchEntry>> futs;
+  futs.reserve(cfgs.size());
   for (const auto& c : cfgs) futs.push_back(pool.submit([c] { return runOne(c); }));
   for (auto& f : futs) out.push_back(f.get());
   return out;

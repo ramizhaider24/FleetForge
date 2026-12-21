@@ -53,18 +53,17 @@ struct STResult {
 };
 
 // Space-time A* (Manhattan heuristic, wait action). Complete only within the time horizon.
-STResult spaceTimeAStar(const Grid& g, Cell s, Cell goal, const Reservations& res, int maxT = -1,
-                        std::size_t maxExpand = 2'000'000, bool stayAtGoal = true);
+STResult spaceTimeAStar(const Grid& g, Cell s, Cell goal, const Reservations& res, int maxT = -1, std::size_t maxExpand = 2'000'000, bool stayAtGoal = true);
 
 struct MapfResult {
   bool solved = false;
   std::vector<std::vector<Cell>> paths;
-  std::size_t expanded = 0;    // low-level expansions
-  std::size_t hlNodes = 0;     // CBS high-level nodes
+  std::size_t expanded = 0;  // low-level expansions
+  std::size_t hlNodes = 0;   // CBS high-level nodes
   int sumOfCosts = 0;
   int makespan = 0;
-  int failedAgent = -1;        // prioritized: first agent without a path
-  bool limitHit = false;       // CBS: node/time limit reached
+  int failedAgent = -1;   // prioritized: first agent without a path
+  bool limitHit = false;  // CBS: node/time limit reached
   double ms = 0;
 };
 
@@ -72,12 +71,11 @@ struct MapfResult {
 // NOT optimal and NOT complete: a bad priority order can make solvable instances fail.
 // `transient[i]` = agent i's goal is a pass-through target (it is re-planned on arrival), so its path
 // does not park at the goal and the goal only has to be free at arrival time.
-MapfResult prioritizedPlan(const Grid& g, const std::vector<Cell>& starts, const std::vector<Cell>& goals,
-                           std::vector<int> order = {}, const std::vector<char>& transient = {});
+MapfResult prioritizedPlan(const Grid& g, const std::vector<Cell>& starts, const std::vector<Cell>& goals, std::vector<int> order = {},
+                           const std::vector<char>& transient = {});
 
 // Conflict-Based Search (Sharon et al. 2015), optimal for sum-of-costs; exponential worst case.
-MapfResult cbsPlan(const Grid& g, const std::vector<Cell>& starts, const std::vector<Cell>& goals,
-                   std::size_t maxNodes = 5000, double timeLimitMs = 2000);
+MapfResult cbsPlan(const Grid& g, const std::vector<Cell>& starts, const std::vector<Cell>& goals, std::size_t maxNodes = 5000, double timeLimitMs = 2000);
 
 struct Conflict {
   int a, b, t;

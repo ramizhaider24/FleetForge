@@ -20,15 +20,24 @@ class FlatSet {
     }
   }
   std::size_t size() const { return size_; }
+
  private:
   static std::uint64_t hash(std::uint64_t x) {
-    x ^= x >> 33; x *= 0xff51afd7ed558ccdull; x ^= x >> 33; x *= 0xc4ceb9fe1a85ec53ull; x ^= x >> 33;
+    x ^= x >> 33;
+    x *= 0xff51afd7ed558ccdull;
+    x ^= x >> 33;
+    x *= 0xc4ceb9fe1a85ec53ull;
+    x ^= x >> 33;
     return x;
   }
   bool place(std::uint64_t k) {
     for (std::size_t i = hash(k) & mask_;; i = (i + 1) & mask_) {
       if (slots_[i] == k) return false;
-      if (slots_[i] == 0) { slots_[i] = k; ++size_; return true; }
+      if (slots_[i] == 0) {
+        slots_[i] = k;
+        ++size_;
+        return true;
+      }
     }
   }
   void resize(std::size_t cap) {
@@ -38,7 +47,8 @@ class FlatSet {
     slots_.assign(c, 0);
     mask_ = c - 1;
     size_ = 0;
-    for (std::uint64_t k : old) if (k) place(k);
+    for (std::uint64_t k : old)
+      if (k) place(k);
   }
   std::vector<std::uint64_t> slots_;
   std::size_t mask_ = 0, size_ = 0;

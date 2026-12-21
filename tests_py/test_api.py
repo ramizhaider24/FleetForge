@@ -110,3 +110,32 @@ def test_lab_run_compares_planners(client):
 def test_results_whitelist(client):
     assert client.get("/api/results/..%2Fsecrets").status_code == 404
     assert client.get("/api/results/perception_eval.md").status_code == 200
+
+
+def test_api_state_equals_direct_engine_output(client):
+    """The UI/API must relay the engine's numbers unchanged: replay the scenario against a bare ff_server and compare."""
+    import json, subprocess
+    from fleetforge_api.engine import server_path
+    client.post("/api/control", json={"cmd": "load", "name": "intersection_conflicts"})
+    client.post("/api/control", json={"cmd": "step", "n": 120})
+    api = client.get("/api/state").json()["snapshot"]
+    sc = load_scenario("intersection_conflicts")
+    inp = json.dumps({"cmd": "configure", "name": sc["name"], "config": sc["config"], "obstacles": sc["obstacles"], "timeline": sc["timeline"]}) + "\n" + json.dumps({"cmd": "step", "n": 120}) + "\n"
+    direct = json.loads(subprocess.run([server_path()], input=inp, capture_output=True, text=True, check=True).stdout.splitlines()[1])
+    for k in ("completed", "released", "replans", "total_distance", "collisions", "nodes_expanded", "loc_err_mean", "track_err_mean"):
+        assert api["metrics"][k] == direct["metrics"][k], k
+    assert [r["cell"] for r in api["robots"]] == [r["cell"] for r in direct["robots"]]
+
+
+def test_engine_crash_is_detected_and_restarted(client):
+    import time
+    from fleetforge_api.app import orch
+    before = orch.engine.restarts
+    orch.engine.proc.kill()
+    for _ in range(60):
+        time.sleep(0.1)
+        if orch.engine.restarts > before and orch.engine.alive:
+            break
+    assert orch.engine.restarts == before + 1
+    assert client.get("/api/health").json()["status"] == "ok"
+    assert client.get("/api/state").json()["snapshot"]["tick"] == 0

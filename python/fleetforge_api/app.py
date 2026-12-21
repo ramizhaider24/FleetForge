@@ -84,6 +84,8 @@ class Orchestrator:
     async def loop(self):
         while True:
             try:
+                if not self.engine.alive:
+                    raise EngineError("engine process died")
                 if self.running and self.static:
                     t0 = time.perf_counter()
                     snap = await self.tick(1)

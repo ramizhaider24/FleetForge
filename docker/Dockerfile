@@ -10,4 +10,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-humble-geometry-msgs ros-humble-rclcpp-action ros-humble-xacro ros-humble-robot-state-publisher \
     ros-humble-urdf ros-humble-ament-cmake-gtest ros-humble-launch-testing-ament-cmake \
     && rm -rf /var/lib/apt/lists/*
+# RViz2 under Xvfb (software GL) for headless visual checks
+RUN apt-get update && apt-get install -y --no-install-recommends ros-humble-rviz2 xvfb libgl1-mesa-dri imagemagick x11-utils && rm -rf /var/lib/apt/lists/*
 WORKDIR /work

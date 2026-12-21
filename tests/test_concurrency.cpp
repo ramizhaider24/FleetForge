@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
+
 #include <atomic>
 #include <stdexcept>
+
 #include "ff/batch.hpp"
 #include "ff/threadpool.hpp"
 using namespace ff;
@@ -32,13 +34,24 @@ TEST(ThreadPool, ConcurrentSubmittersAreSafe) {
   std::atomic<int> n{0};
   std::vector<std::thread> producers;
   for (int p = 0; p < 4; ++p)
-    producers.emplace_back([&] { std::vector<std::future<void>> fs; for (int i = 0; i < 250; ++i) fs.push_back(pool.submit([&n] { ++n; })); for (auto& f : fs) f.get(); });
+    producers.emplace_back([&] {
+      std::vector<std::future<void>> fs;
+      for (int i = 0; i < 250; ++i) fs.push_back(pool.submit([&n] { ++n; }));
+      for (auto& f : fs) f.get();
+    });
   for (auto& t : producers) t.join();
   EXPECT_EQ(n.load(), 1000);
 }
 TEST(Batch, ParallelResultsIdenticalToSingleThreadedReference) {
   std::vector<SimConfig> cfgs;
-  for (int s = 1; s <= 10; ++s) { SimConfig c; c.robots = 6; c.seed = s; c.ticks = 300; c.orderProb = 0.06; cfgs.push_back(c); }
+  for (int s = 1; s <= 10; ++s) {
+    SimConfig c;
+    c.robots = 6;
+    c.seed = s;
+    c.ticks = 300;
+    c.orderProb = 0.06;
+    cfgs.push_back(c);
+  }
   auto ref = runBatch(cfgs, 1), par = runBatch(cfgs, 6);
   ASSERT_EQ(ref.size(), par.size());
   for (size_t i = 0; i < ref.size(); ++i) {

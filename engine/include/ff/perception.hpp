@@ -13,26 +13,37 @@ struct Camera {
   cv::Mat K() const { return cv::Mat((cv::Mat_<double>(3, 3) << fx, 0, cx, 0, fy, cy, 0, 0, 1)).clone(); }
 };
 
-struct Pose { cv::Vec3d rvec, tvec; };
+struct Pose {
+  cv::Vec3d rvec, tvec;
+};
 
 struct SceneParams {
   int markerId = 0;
   bool hasMarker = true;
-  double markerSize = 0.20;               // metres (black square side)
-  double distance = 1.5;                  // metres along camera z
-  double offsetX = 0, offsetY = 0;        // metres
+  double markerSize = 0.20;                      // metres (black square side)
+  double distance = 1.5;                         // metres along camera z
+  double offsetX = 0, offsetY = 0;               // metres
   double yawDeg = 0, pitchDeg = 0, rollDeg = 0;  // rotation of the marker (yaw about vertical axis = viewing angle)
-  double gain = 1.0, gamma = 1.0;         // lighting: out = 255 * (gain * in/255)^gamma
-  double noiseSigma = 0;                  // additive Gaussian noise, grey levels
-  double blurSigma = 0;                   // Gaussian blur, pixels
+  double gain = 1.0, gamma = 1.0;                // lighting: out = 255 * (gain * in/255)^gamma
+  double noiseSigma = 0;                         // additive Gaussian noise, grey levels
+  double blurSigma = 0;                          // Gaussian blur, pixels
   std::uint64_t seed = 1;
 };
 
-struct Frame { cv::Mat image; bool hasMarker = false; int markerId = -1; Pose truth; std::vector<cv::Point2f> truthCorners; };
+struct Frame {
+  cv::Mat image;
+  bool hasMarker = false;
+  int markerId = -1;
+  Pose truth;
+  std::vector<cv::Point2f> truthCorners;
+};
 
 Frame renderFrame(const SceneParams& p, const Camera& cam);
 
-struct DetectorConfig { bool clahe = false; double markerSize = 0.20; };
+struct DetectorConfig {
+  bool clahe = false;
+  double markerSize = 0.20;
+};
 
 struct Detection {
   int id = -1;

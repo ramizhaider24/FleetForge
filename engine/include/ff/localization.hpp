@@ -16,17 +16,38 @@ struct Mat {
   std::vector<double> d;
   Mat() = default;
   Mat(int r_, int c_, double v = 0) : r(r_), c(c_), d(static_cast<size_t>(r_) * c_, v) {}
-  static Mat identity(int n) { Mat m(n, n); for (int i = 0; i < n; ++i) m(i, i) = 1; return m; }
+  static Mat identity(int n) {
+    Mat m(n, n);
+    for (int i = 0; i < n; ++i) m(i, i) = 1;
+    return m;
+  }
   double& operator()(int i, int j) { return d[static_cast<size_t>(i) * c + j]; }
   double operator()(int i, int j) const { return d[static_cast<size_t>(i) * c + j]; }
-  Mat T() const { Mat t(c, r); for (int i = 0; i < r; ++i) for (int j = 0; j < c; ++j) t(j, i) = (*this)(i, j); return t; }
+  Mat T() const {
+    Mat t(c, r);
+    for (int i = 0; i < r; ++i)
+      for (int j = 0; j < c; ++j) t(j, i) = (*this)(i, j);
+    return t;
+  }
   friend Mat operator*(const Mat& a, const Mat& b) {
     Mat o(a.r, b.c);
-    for (int i = 0; i < a.r; ++i) for (int k = 0; k < a.c; ++k) { double v = a(i, k); for (int j = 0; j < b.c; ++j) o(i, j) += v * b(k, j); }
+    for (int i = 0; i < a.r; ++i)
+      for (int k = 0; k < a.c; ++k) {
+        double v = a(i, k);
+        for (int j = 0; j < b.c; ++j) o(i, j) += v * b(k, j);
+      }
     return o;
   }
-  friend Mat operator+(const Mat& a, const Mat& b) { Mat o = a; for (size_t i = 0; i < o.d.size(); ++i) o.d[i] += b.d[i]; return o; }
-  friend Mat operator-(const Mat& a, const Mat& b) { Mat o = a; for (size_t i = 0; i < o.d.size(); ++i) o.d[i] -= b.d[i]; return o; }
+  friend Mat operator+(const Mat& a, const Mat& b) {
+    Mat o = a;
+    for (size_t i = 0; i < o.d.size(); ++i) o.d[i] += b.d[i];
+    return o;
+  }
+  friend Mat operator-(const Mat& a, const Mat& b) {
+    Mat o = a;
+    for (size_t i = 0; i < o.d.size(); ++i) o.d[i] -= b.d[i];
+    return o;
+  }
   // Gauss-Jordan with partial pivoting; returns identity-sized zero matrix if singular.
   Mat inverse(bool* ok = nullptr) const;
 };
@@ -66,7 +87,7 @@ struct LocConfig {
   double cellSize = 1.0;
   double initPosSigma = 0.05, initYawSigma = 0.02;
   bool unmappedObstacles = false;  // world contains obstacles absent from the EKF's map (model mismatch)
-  double ekfInflation = 2.5;  // EKF noise = model sigma × inflation (tuned on seeds 100-102; reported on seeds 1-5)
+  double ekfInflation = 2.5;       // EKF noise = model sigma × inflation (tuned on seeds 100-102; reported on seeds 1-5)
 };
 
 struct LocResult {
@@ -74,7 +95,7 @@ struct LocResult {
   double seconds = 0;
   double rmseRawPos = 0, rmseFusedPos = 0, rmseRawYaw = 0, rmseFusedYaw = 0;
   double maxRawPos = 0, maxFusedPos = 0, finalRawPos = 0, finalFusedPos = 0;
-  double meanNees = 0;        // average normalized estimation error squared (pose), ideal ≈ 3
+  double meanNees = 0;  // average normalized estimation error squared (pose), ideal ≈ 3
   int lidarUpdates = 0, lidarRejected = 0;
   bool truthInObstacle = false;
   std::vector<Pose> truth, raw, fused;  // sampled once per lidar period for visualization

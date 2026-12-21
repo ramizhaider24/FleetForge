@@ -1,15 +1,20 @@
 #include <gtest/gtest.h>
+
 #include "ff/planning.hpp"
 #include "ff/sim.hpp"
 using namespace ff;
 
 static Grid randomGrid(Rng& r, int w, int h, double density) {
   Grid g(w, h);
-  for (int i = 0; i < w * h; ++i) if (r.uniform() < density) g.setBlocked(g.cell(i));
+  for (int i = 0; i < w * h; ++i)
+    if (r.uniform() < density) g.setBlocked(g.cell(i));
   return g;
 }
 static Cell freeCell(Rng& r, const Grid& g) {
-  for (;;) { Cell c{r.below(g.width()), r.below(g.height())}; if (!g.blocked(c)) return c; }
+  for (;;) {
+    Cell c{r.below(g.width()), r.below(g.height())};
+    if (!g.blocked(c)) return c;
+  }
 }
 
 TEST(SinglePath, AStarMatchesDijkstraCostAllHeuristics) {
@@ -21,7 +26,10 @@ TEST(SinglePath, AStarMatchesDijkstraCostAllHeuristics) {
     for (auto h : {Heuristic::Manhattan, Heuristic::Euclidean, Heuristic::Chebyshev}) {
       auto a = astar(g, s, t, h);
       ASSERT_EQ(a.found, d.found);
-      if (d.found) { EXPECT_EQ(a.cost, d.cost); EXPECT_EQ(static_cast<int>(a.path.size()) - 1, a.cost); }
+      if (d.found) {
+        EXPECT_EQ(a.cost, d.cost);
+        EXPECT_EQ(static_cast<int>(a.path.size()) - 1, a.cost);
+      }
     }
     if (d.found) EXPECT_LE(astar(g, s, t).expanded, d.expanded);
   }
@@ -35,7 +43,10 @@ TEST(SinglePath, UnreachableAndBlockedEndpoints) {
 }
 TEST(SinglePath, InflationBlocksNarrowGaps) {
   Grid g(7, 3);
-  for (int x = 0; x < 7; ++x) { g.setBlocked({x, 0}); g.setBlocked({x, 2}); }
+  for (int x = 0; x < 7; ++x) {
+    g.setBlocked({x, 0});
+    g.setBlocked({x, 2});
+  }
   EXPECT_TRUE(astar(g, {0, 1}, {6, 1}).found);
   EXPECT_FALSE(astar(g.inflated(1), {0, 1}, {6, 1}).found);
 }
@@ -51,7 +62,7 @@ TEST(SpaceTime, RespectsVertexAndWaitsForParkedRelease) {
 TEST(SpaceTime, EdgeSwapForbidden) {
   Grid g(3, 2);
   Reservations r;
-  r.addPath({{0, 0}, {1, 0}}, false);  // other robot moves (0,0)->(1,0) at t=0
+  r.addPath({{0, 0}, {1, 0}}, false);             // other robot moves (0,0)->(1,0) at t=0
   auto p = spaceTimeAStar(g, {1, 0}, {0, 0}, r);  // would swap
   ASSERT_TRUE(p.found);
   EXPECT_FALSE((p.path[0] == Cell{1, 0} && p.path[1] == Cell{0, 0}));
@@ -65,7 +76,8 @@ TEST(Mapf, HeadOnInPlainCorridorIsInfeasibleAndReportedHonestly) {
 }
 TEST(Mapf, HeadOnWithPocketSolvedCollisionFree) {
   Grid g(7, 2);
-  for (int x = 0; x < 7; ++x) if (x != 3) g.setBlocked({x, 1});  // pocket at (3,1)
+  for (int x = 0; x < 7; ++x)
+    if (x != 3) g.setBlocked({x, 1});  // pocket at (3,1)
   std::vector<Cell> s{{0, 0}, {6, 0}}, t{{6, 0}, {0, 0}};
   auto c = cbsPlan(g, s, t);
   ASSERT_TRUE(c.solved);
@@ -80,15 +92,24 @@ TEST(Mapf, RandomInstancesCollisionFreeAndCbsNeverWorseThanPrioritized) {
     int n = 2 + rng.below(4);
     std::vector<Cell> s, t;
     auto distinct = [&](std::vector<Cell>& v) {
-      for (;;) { Cell c = freeCell(rng, g); if (std::find(v.begin(), v.end(), c) == v.end()) return c; }
+      for (;;) {
+        Cell c = freeCell(rng, g);
+        if (std::find(v.begin(), v.end(), c) == v.end()) return c;
+      }
     };
-    for (int i = 0; i < n; ++i) { s.push_back(distinct(s)); t.push_back(distinct(t)); }
+    for (int i = 0; i < n; ++i) {
+      s.push_back(distinct(s));
+      t.push_back(distinct(t));
+    }
     auto p = prioritizedPlan(g, s, t);
     auto c = cbsPlan(g, s, t, 3000, 1500);
     if (p.solved) EXPECT_EQ(countConflicts(p.paths), 0u);
     if (c.solved) {
       EXPECT_EQ(countConflicts(c.paths), 0u);
-      if (p.solved) { ++both; EXPECT_LE(c.sumOfCosts, p.sumOfCosts); }
+      if (p.solved) {
+        ++both;
+        EXPECT_LE(c.sumOfCosts, p.sumOfCosts);
+      }
     }
   }
   EXPECT_GT(both, 10);

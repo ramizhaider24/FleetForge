@@ -1,0 +1,38 @@
+Panels: []
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 40
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Show Names: false
+      Marker Scale: 1.5
+    - Class: rviz_default_plugins/LaserScan
+      Name: LaserScan robot_0
+      Enabled: true
+      Size (m): 0.15
+      Topic:
+        Value: /robot_0/scan
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/Odometry
+      Name: Odometry robot_0
+      Enabled: true
+      Topic:
+        Value: /robot_0/odom
+  Global Options:
+    Fixed Frame: map
+  Tools: []
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Scale: 18
+      X: 20
+      Y: 12
+Window Geometry:
+  Width: 1000
+  Height: 650
