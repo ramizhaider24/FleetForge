@@ -1,11 +1,10 @@
 # PROGRESS (read first when resuming)
 
-Last updated: 2026-12-18. Repo: local only, nothing published.
+Last updated: 2026-12-21. Repo: local only, nothing published.
 
 ## Environment (inspected)
 macOS 14.7.2, x86_64 Intel i7-9750H (6c/12t), 16 GB RAM, Apple clang 16, CMake 4.5, Node 20, Python 3.14,
-Docker CLI 29.1.3 (daemon **not verified running**; ROS2/Gazebo not yet attempted). No clang-tidy/clang-format installed
-(`brew install llvm` needed). Homebrew `ninja` present but not on PATH; build uses Makefiles.
+Docker Desktop (running; image `fleetforge-dev` = ROS 2 Humble + OpenCV 4.5.4 + clang-tidy + gcovr). clang-tidy/gcovr run in Docker. Homebrew `ninja` present but not on PATH; build uses Makefiles.
 
 ## Done and verified (commands in parentheses)
 - C++20 engine library `ff_engine`: grid + obstacle inflation, Dijkstra, A* (Manhattan/Euclidean/Chebyshev),
@@ -33,16 +32,22 @@ Docker CLI 29.1.3 (daemon **not verified running**; ROS2/Gazebo not yet attempte
 CBS is ~100-200x slower inside the sim for no meaningful throughput gain here (its 200 ms/replan cap is often hit, so
 it is falling back to prioritized). Do not cite as a benchmark; proper suite is TODO.
 
-## NOT done (honest status: everything below is unimplemented)
-Integrating control/localization into fleet sim, OR-Tools,
-task cancellation/reassignment API, dynamic obstacles, breakdown/e-stop injection, deadlock detector (only retry),
-path smoothing, OpenCV/ArUco, ROS2/Gazebo, FastAPI+WebSocket, React UI, Playwright,
-coverage, clang-tidy, Docker, CI, Prometheus/Grafana, remaining docs, screenshots, video, showcase.
 
-## Next steps (suggested order)
-1. (done) scheduling. Remaining scheduling gaps: task cancellation/reassignment API, charging-station reservations.
-2. (done) sensors + EKF. Remaining: wire control+localization into fleet sim.
-3. (done) concurrency/benchmarks. Remaining: deadlock detector/recovery (still unimplemented), p99 tick latency, CPU/mem over long runs.
-4. FastAPI bridge (JSON over WebSocket first; protobuf only if justified) + React/Canvas UI.
-5. Docker + ROS2 Humble container (verify daemon first); OpenCV ArUco eval.
-6. Docs, evidence matrix, CI, portfolio assets. Do not publish without explicit user authorization.
+- Runtime commands (submit/cancel order, fail/repair robot, set obstacle), event log, MotionLayer (continuous diff-drive + per-robot EKF in the fleet loop). 
+- Perception (OpenCV ArUco, Docker): 7 tests, eval in results/perception_eval.md; NaN-confidence bug fixed (docs/PERCEPTION.md).
+- ROS 2 Humble packages verified in Docker: 18/18 checks (results/ros2_integration.txt, docs/ROS2.md). No Gazebo/RViz.
+- Stuck/deadlock detection + recovery, immovable dead robots, reachability pre-check, planner backoff and bounded horizon (docs/DEADLOCK.md). Fixed a 1.26M ms planning blow-up found by the scenario matrix.
+- 13-scenario library (scenarios/, 2 flagged limitations), scenario matrix (results/scenario_matrix.md; 0 collisions in all runs).
+- `ff_server` (JSON lines) + FastAPI/WebSocket backend (python/fleetforge_api): 13 pytest pass. Prometheus /metrics. Lab endpoint runs headless engine comparisons.
+- React+TS Canvas UI (web/): 7 views, dark mode, keyboard canvas nav; 4 vitest + 8 Playwright pass. Screenshots in docs/screenshots; static recorded replay docs/showcase (labelled as recorded).
+- Test status: 53 C++ (ASan+UBSan, TSan clean on the 53-test build before the final planner horizon change; rerun at end), 7 perception, 13 pytest, 4 vitest, 8 Playwright, 18 ROS checks. Coverage engine/ 98.5% lines / 72.6% branches (results/coverage.txt).
+- Docs: README, SPECIFICATION, ARCHITECTURE, DECISIONS, TESTING, NOTICE, KNOWN_LIMITATIONS, RESUME_EVIDENCE, docs/*.
+- CLI `./ff`: setup/start/stop/build/test/asan/tsan/pytest/web-test/e2e/scenario/ros2/coverage/lint/docker/bench/run.
+
+## Written but NOT executed
+- docker/Dockerfile.app + docker-compose.yml + Prometheus/Grafana config: image build failed because Docker Hub was unreachable (DNS) in this session; not retried successfully. 
+- .github/workflows/ci.yml: never run (no remote).
+- Demo video: not produced (screenshots + recorded replay instead). Gazebo, RViz, Nav2: not attempted.
+
+## Remaining ideas
+Retry app image build when online; frontend/python coverage; clang-tidy over all files; charging-station contention; video capture; publishing is the owner's decision (docs/PUBLISHING.md). Do not push without explicit authorization.

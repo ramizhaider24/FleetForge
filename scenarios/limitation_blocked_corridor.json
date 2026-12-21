@@ -1,8 +1,8 @@
 {
  "name": "limitation_blocked_corridor",
- "title": "LIMITATION: broken robot seals the corridor",
- "description": "A robot breaks down inside the single corridor; nobody can pass. Exposes that planning cannot route around a sealed aisle.",
- "expect": "Stuck detection fires; orders are re-queued then abandoned after 3 attempts; repair at tick 700 lets later orders through.",
+ "title": "LIMITATION: corridor severed by an obstacle",
+ "description": "The single corridor joining the two halves is blocked at x=20 from tick 100 to 800 (a dropped pallet). Orders that need to cross cannot be planned; exposes that the planner cannot route around a sealed aisle.",
+ "expect": "Crossing work stalls; stuck detection fires and recovery repeatedly re-plans/re-queues (2-45 recoveries over seeds 1-3); throughput drops to ~19 orders vs ~33 for the corridor scenario without the blockage. Robots stranded on the far side of their dock can only wait for the obstacle to clear.",
  "limitation": true,
  "ticks": 1500,
  "config": {
@@ -28,14 +28,22 @@
  "obstacles": [],
  "timeline": [
   {
-   "tick": 40,
-   "cmd": "fail_robot",
-   "robot": 0
+   "tick": 100,
+   "cmd": "set_obstacle",
+   "cell": [
+    20,
+    9
+   ],
+   "blocked": true
   },
   {
-   "tick": 700,
-   "cmd": "repair_robot",
-   "robot": 0
+   "tick": 800,
+   "cmd": "set_obstacle",
+   "cell": [
+    20,
+    9
+   ],
+   "blocked": false
   }
  ]
 }

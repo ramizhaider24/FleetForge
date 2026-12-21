@@ -1,0 +1,115 @@
+{
+ "title": "FleetForge",
+ "uid": "fleetforge",
+ "schemaVersion": 39,
+ "panels": [
+  {
+   "id": 1,
+   "type": "timeseries",
+   "title": "Orders completed",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "fleetforge_orders_completed_total",
+     "refId": "A"
+    }
+   ],
+   "datasource": "Prometheus"
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Orders pending",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "fleetforge_orders_pending",
+     "refId": "A"
+    }
+   ],
+   "datasource": "Prometheus"
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "Engine step latency (p95)",
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "fleetforge_step_latency_seconds_p95",
+     "refId": "A"
+    }
+   ],
+   "datasource": "Prometheus"
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "Collisions",
+   "gridPos": {
+    "x": 12,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "fleetforge_collisions_total",
+     "refId": "A"
+    }
+   ],
+   "datasource": "Prometheus"
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Engine RSS (MB)",
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "fleetforge_engine_rss_megabytes",
+     "refId": "A"
+    }
+   ],
+   "datasource": "Prometheus"
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Planning time (ms, cumulative)",
+   "gridPos": {
+    "x": 12,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "fleetforge_planning_milliseconds_total",
+     "refId": "A"
+    }
+   ],
+   "datasource": "Prometheus"
+  }
+ ]
+}

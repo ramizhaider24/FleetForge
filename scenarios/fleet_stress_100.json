@@ -2,7 +2,7 @@
  "name": "fleet_stress_100",
  "title": "Larger fleet stress test",
  "description": "One hundred robots on a 108x24 map at 0.5 orders per tick.",
- "expect": "Collision-free, planning cost grows with fleet size; ~1 ms per tick at this size.",
+ "expect": "Collision-free; planning stays under ~1 ms/tick on this machine (see results/scenario_matrix.md).",
  "limitation": false,
  "ticks": 1000,
  "config": {

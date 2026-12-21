@@ -43,3 +43,11 @@ TEST(Perception, DimLightIsHandledBetterWithClaheOrAtLeastNotWorse) {
   auto a = evaluate(false, 25, 4), b = evaluate(true, 25, 4);
   for (size_t i = 0; i < a.size(); ++i) if (a[i].name.find("dim light gain 0.1") != std::string::npos) EXPECT_GE(b[i].recall + 0.05, a[i].recall);
 }
+
+TEST(Perception, DetectionsAreAlwaysFinite) {
+  Camera cam;
+  for (double dist : {1.5, 3.0, 4.5, 6.0}) for (std::uint64_t sd = 1; sd <= 8; ++sd) {
+    SceneParams p; p.distance = dist; p.noiseSigma = 25; p.seed = sd; p.markerId = 3;
+    for (auto& d : detect(renderFrame(p, cam).image, cam, {})) { EXPECT_TRUE(std::isfinite(d.confidence)); EXPECT_TRUE(std::isfinite(cv::norm(d.pose.tvec))); }
+  }
+}

@@ -1,0 +1,44 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  cpp:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++ clang-tidy gcovr
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4
+      - run: ./build/ff_tests
+  sanitizers:
+    runs-on: ubuntu-22.04
+    strategy: { matrix: { san: ["address;undefined", "thread"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++
+      - run: cmake -S . -B b -DCMAKE_BUILD_TYPE=Debug -DFF_SANITIZE="${{ matrix.san }}" && cmake --build b -j4 --target ff_tests && ./b/ff_tests
+  coverage:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++ gcovr
+      - run: cmake -S . -B b -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="--coverage" && cmake --build b -j4 --target ff_tests && ./b/ff_tests && gcovr -r . --filter engine/ b --print-summary
+  python-and-web:
+    runs-on: ubuntu-22.04
+    needs: cpp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4 --target ff_server
+      - run: pip install -r python/requirements.txt -r python/requirements-dev.txt
+      - run: PYTHONPATH=python pytest -q
+      - run: cd web && npm ci && npm run build && npx vitest run && npx playwright install --with-deps chromium
+      - run: cd web && sed -i 's#./.venv/bin/uvicorn#uvicorn#' playwright.config.ts && npx playwright test
+  ros2:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t fleetforge-dev -f docker/Dockerfile .
+      - run: docker run --rm -v "$PWD":/work fleetforge-dev bash /work/ros2/scripts/integration_test.sh

@@ -1,0 +1,3 @@
+Checks: 'bugprone-*,performance-*,-bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-performance-avoid-endl'
+WarningsAsErrors: ''
+HeaderFilterRegex: 'engine/include/.*'

@@ -1,0 +1,8 @@
+build*/
+.venv/
+web/node_modules/
+web/dist/
+log/
+.git/
+docs/screenshots/
+__pycache__/

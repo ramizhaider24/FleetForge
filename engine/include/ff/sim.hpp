@@ -139,6 +139,7 @@ class Simulation {
   bool needReplan_ = false, fullReplan_ = false;
   std::vector<char> dirty_;
   std::vector<int> recoveryFront_;
+  std::vector<int> holdUntil_, backoff_;  // per-robot exponential backoff after a failed search (an unreachable goal costs a full-horizon search)
   std::vector<Event> events_;
   long long completionSum_ = 0;
 };

@@ -361,6 +361,19 @@ void Simulation::replan() {
   const int n = static_cast<int>(robots_.size());
   std::vector<Cell> starts(n), goals(n);
   for (int i = 0; i < n; ++i) { starts[i] = robots_[i].pos; goals[i] = goalOf(robots_[i]); }
+  // Static reachability pre-check (dead robots and obstacles block; live robots do not). A goal that is sealed off would otherwise make the
+  // space-time search exhaust its whole horizon every replan (measured: >1 s per failed search); hold instead and let stuck recovery release the order.
+  if (m_.deadRobots > 0 || m_.obstacleChanges > 0) {
+    Grid g = grid_;
+    for (const auto& r : robots_) if (r.mode == RobotMode::Dead) g.setBlocked(r.pos, true);
+    for (int i = 0; i < n; ++i) {
+      if (starts[i] == goals[i] || robots_[i].mode == RobotMode::Dead) continue;
+      if (!astar(g, starts[i], goals[i]).found) { goals[i] = starts[i]; ++m_.planFailures; }
+    }
+  }
+  if (static_cast<int>(holdUntil_.size()) != n) { holdUntil_.assign(n, 0); backoff_.assign(n, 4); }
+  for (int i = 0; i < n; ++i)
+    if (tick_ < holdUntil_[i] && goals[i] != starts[i] && robots_[i].mode != RobotMode::Dead) goals[i] = starts[i];
   std::vector<char> transient(n, 0);
   for (int i = 0; i < n; ++i)
     transient[i] = robots_[i].mode == RobotMode::ToPickup || robots_[i].mode == RobotMode::ToDropoff;
@@ -397,6 +410,7 @@ void Simulation::replan() {
     if (pos <= front) {
       if (getenv("FF_DEBUG")) fprintf(stderr, "t%d hold r%d at (%d,%d) goal (%d,%d)\n", tick_, k, starts[k].x, starts[k].y, goals[k].x, goals[k].y);
       goals[k] = starts[k];  // hold: goal currently unreachable under higher-priority plans
+      holdUntil_[k] = tick_ + backoff_[k]; backoff_[k] = std::min(backoff_[k] * 2, 32);
       ++m_.planFailures;
     } else {
       order.erase(pos);
@@ -407,6 +421,7 @@ void Simulation::replan() {
     robots_[i].plan = solved ? res.paths[i] : std::vector<Cell>{robots_[i].pos};
     robots_[i].planTick = tick_;
   }
+  if (solved) for (int i = 0; i < n; ++i) if (goals[i] != starts[i]) backoff_[i] = 4;
   if (!solved) ++m_.planFailures;
   ++m_.replans;
   m_.planningMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();

@@ -1,0 +1,27 @@
+[==========] 53 tests from 19 test suites ran. (45271 ms total)
+[  PASSED  ] 53 tests.
+
+	(gcovr could not infer a working directory that resolved it.)
+------------------------------------------------------------------------------
+                           GCC Code Coverage Report
+Directory: /work
+------------------------------------------------------------------------------
+File                                       Lines    Exec  Cover   Missing
+------------------------------------------------------------------------------
+engine/include/ff/control.hpp                 60      60   100%   
+engine/include/ff/flatset.hpp                 25      25   100%   
+engine/include/ff/grid.hpp                    20      20   100%   
+engine/include/ff/localization.hpp            12      12   100%   
+engine/include/ff/motion.hpp                  79      79   100%   
+engine/include/ff/planning.hpp                 1       1   100%   
+engine/include/ff/sim.hpp                     16      16   100%   
+engine/include/ff/threadpool.hpp              29      29   100%   
+engine/src/batch.cpp                          18      18   100%   
+engine/src/localization.cpp                  155     154    99%   143
+engine/src/planning.cpp                      219     218    99%   33
+engine/src/sim.cpp                           433     419    96%   132-137,139,411-414,466-468
+------------------------------------------------------------------------------
+TOTAL                                       1067    1051    98%
+------------------------------------------------------------------------------
+lines: 98.5% (1051 out of 1067)
+branches: 72.6% (1187 out of 1634)

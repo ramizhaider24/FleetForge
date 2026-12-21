@@ -89,13 +89,14 @@ std::vector<Detection> detect(const cv::Mat& image, const Camera& cam, const Det
   for (size_t i = 0; i < ids.size(); ++i) {
     Detection d;
     d.id = ids[i]; d.corners = corners[i];
-    cv::solvePnP(objectPoints(cfg.markerSize), corners[i], cam.K(), cv::noArray(), d.pose.rvec, d.pose.tvec, false, cv::SOLVEPNP_IPPE_SQUARE);
+    if (!cv::solvePnP(objectPoints(cfg.markerSize), corners[i], cam.K(), cv::noArray(), d.pose.rvec, d.pose.tvec, false, cv::SOLVEPNP_IPPE_SQUARE)) continue;  // degenerate pose: reject rather than report garbage
     std::vector<cv::Point2f> re;
     cv::projectPoints(objectPoints(cfg.markerSize), d.pose.rvec, d.pose.tvec, cam.K(), cv::noArray(), re);
     double e = 0; for (int k = 0; k < 4; ++k) e += cv::norm(re[k] - corners[i][k]);
     d.reprojErrPx = e / 4;
     d.perimeterPx = cv::arcLength(corners[i], true);
     d.confidence = std::min(1.0, d.perimeterPx / 120.0) * std::exp(-d.reprojErrPx / 1.5);
+    if (!std::isfinite(d.confidence) || !std::isfinite(cv::norm(d.pose.tvec))) continue;  // never emit NaN poses/confidences
     out.push_back(d);
   }
   return out;
