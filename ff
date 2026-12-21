@@ -15,7 +15,7 @@ case "${1:-help}" in
   stop)    [ -f log/api.pid ] && kill "$(cat log/api.pid)" && rm log/api.pid && echo stopped || echo "not running" ;;
   pytest)  ./.venv/bin/pytest -q ;;
   web-test) (cd web && npx vitest run) ;;
-  e2e)     (cd web && npx playwright test) ;;
+  e2e)     "$0" build >/dev/null; (cd web && npm run build >/dev/null && npx playwright install chromium >/dev/null && npx playwright test 2>&1 | grep -vE 'WebServer') ;;
   scenario) shift; ./.venv/bin/python scripts/run_scenario.py "$@" ;;
   ros2)    docker build -q -t fleetforge-dev -f docker/Dockerfile . >/dev/null && docker run --rm -v "$PWD":/work fleetforge-dev bash /work/ros2/scripts/integration_test.sh ;;
   coverage) docker run --rm -v "$PWD":/work fleetforge-dev bash -c 'cmake -S /work -B /tmp/cov -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=--coverage >/dev/null && cmake --build /tmp/cov -j8 --target ff_tests >/dev/null && /tmp/cov/ff_tests >/dev/null && cd /tmp/cov && gcovr -r /work --object-directory /tmp/cov --filter "/work/engine/" --print-summary' ;;
