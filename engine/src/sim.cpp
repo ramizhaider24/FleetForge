@@ -274,6 +274,69 @@ bool Simulation::replanIncremental() {
   return true;
 }
 
+std::vector<std::vector<int>> findWaitCycles(const std::vector<int>& w) {
+  const int n = static_cast<int>(w.size());
+  std::vector<int> state(n, 0);  // 0 unvisited, 1 on current walk, 2 done
+  std::vector<std::vector<int>> cycles;
+  for (int s = 0; s < n; ++s) {
+    if (state[s]) continue;
+    std::vector<int> walk;
+    int cur = s;
+    while (cur >= 0 && state[cur] == 0) { state[cur] = 1; walk.push_back(cur); cur = w[cur]; }
+    if (cur >= 0 && state[cur] == 1) {
+      std::vector<int> cyc;
+      for (auto it = std::find(walk.begin(), walk.end(), cur); it != walk.end(); ++it) cyc.push_back(*it);
+      cycles.push_back(cyc);
+    }
+    for (int v : walk) state[v] = 2;
+  }
+  return cycles;
+}
+
+void Simulation::abandonOrder(Robot& r) {
+  if (r.order >= 0) {
+    Order& o = orders_[r.order];
+    o.robot = -1;
+    if (++o.attempts >= cfg_.maxAttempts) { o.cancelled = true; ++m_.ordersAbandoned; }
+    else pending_.insert(pending_.begin(), o.id);
+    r.order = -1;
+  }
+  r.mode = r.pos == r.dock ? RobotMode::Idle : RobotMode::ToDock;
+  r.stillTicks = 0;
+  ++m_.recoveries;
+  markDirty(r.id);
+  fullReplan_ = true;
+}
+
+// Stuck detection (no progress), wait-for-graph deadlock detection, and two-level recovery:
+//   level 1 (stuck for stuckTicks): full joint replan with the stuck robots given top priority;
+//   level 2 (stuck for 3*stuckTicks): release the robot's order back to the queue (abandoned after maxAttempts) and send the robot to its dock.
+void Simulation::detectStuck() {
+  const int n = static_cast<int>(robots_.size());
+  std::vector<int> stuck;
+  for (auto& r : robots_) if (r.stillTicks >= cfg_.stuckTicks) stuck.push_back(r.id);
+  if (stuck.empty()) return;
+  std::vector<int> waits(n, -1);
+  for (int i : stuck) {
+    SearchResult s = astar(grid_, robots_[i].pos, goalOf(robots_[i]));
+    m_.nodesExpanded += s.expanded;
+    if (s.found && s.path.size() > 1)
+      for (auto& o : robots_) if (o.id != i && o.pos == s.path[1]) waits[i] = o.id;
+  }
+  for (int i : stuck) {
+    Robot& r = robots_[i];
+    if (r.stillTicks == cfg_.stuckTicks) {
+      ++m_.stuckEvents;
+      recoveryFront_.push_back(i);
+      fullReplan_ = needReplan_ = true;
+      for (auto& c : findWaitCycles(waits))
+        if (std::find(c.begin(), c.end(), i) != c.end() && *std::min_element(c.begin(), c.end()) == i) ++m_.deadlocks;
+    } else if (r.stillTicks >= 3 * cfg_.stuckTicks) {
+      abandonOrder(r);
+    }
+  }
+}
+
 void Simulation::replan() {
   auto t0 = std::chrono::steady_clock::now();
   if (cfg_.incrementalReplan && cfg_.planner == PlannerKind::Prioritized && !fullReplan_ && replanIncremental()) {
@@ -297,6 +360,13 @@ void Simulation::replan() {
     auto rank = [&](int i) { return robots_[i].mode == RobotMode::Dead ? 2 : robots_[i].mode == RobotMode::ToDropoff ? 1 : 0; };
     return rank(a) > rank(b);  // dead robots are immovable obstacles: they must hold, so plan them first
   });
+  if (!recoveryFront_.empty()) {  // stuck robots are re-planned first (priority inversion breaks mutual waiting)
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+      auto key = [&](int i) { return robots_[i].mode == RobotMode::Dead ? 2 : std::find(recoveryFront_.begin(), recoveryFront_.end(), i) != recoveryFront_.end() ? 1 : 0; };
+      return key(a) > key(b);  // dead robots stay first: they are immovable
+    });
+    recoveryFront_.clear();
+  }
   MapfResult res;
   bool solved = false;
   if (cfg_.planner == PlannerKind::Cbs) {
@@ -311,13 +381,15 @@ void Simulation::replan() {
     int k = res.failedAgent;
     if (getenv("FF_DEBUG")) fprintf(stderr, "t%d attempt %d fail r%d start(%d,%d) goal(%d,%d)\n", tick_, attempt, k, starts[k].x, starts[k].y, goals[k].x, goals[k].y);
     auto pos = std::find(order.begin(), order.end(), k);
-    if (pos == order.begin()) {
+    // Dead (broken) robots are immovable obstacles: nothing may be planned ahead of them, or their plan could "dodge" a path they cannot execute.
+    const auto front = order.begin() + std::count_if(robots_.begin(), robots_.end(), [](const Robot& r) { return r.mode == RobotMode::Dead; });
+    if (pos <= front) {
       if (getenv("FF_DEBUG")) fprintf(stderr, "t%d hold r%d at (%d,%d) goal (%d,%d)\n", tick_, k, starts[k].x, starts[k].y, goals[k].x, goals[k].y);
       goals[k] = starts[k];  // hold: goal currently unreachable under higher-priority plans
       ++m_.planFailures;
     } else {
       order.erase(pos);
-      order.insert(order.begin(), k);
+      order.insert(front, k);
     }
   }
   for (int i = 0; i < n; ++i) {
@@ -370,6 +442,7 @@ void Simulation::step() {
       continue;
     }
     ++m_.modeTicks[static_cast<int>(r.mode)];
+    if (!moved && (r.mode == RobotMode::ToPickup || r.mode == RobotMode::ToDropoff || r.mode == RobotMode::ToDock) && goalOf(r) != r.pos) ++r.stillTicks; else r.stillTicks = 0;
     if (!moved && (r.mode == RobotMode::ToPickup || r.mode == RobotMode::ToDropoff || r.mode == RobotMode::ToDock)) ++m_.waitingTicks;
     if (!moved && r.mode != RobotMode::Charging && !(r.mode == RobotMode::Idle && r.pos == r.dock)) { ++r.idleTicks; ++m_.idleRobotTicks; }
     switch (r.mode) {
@@ -404,6 +477,7 @@ void Simulation::step() {
       default: break;
     }
   }
+  detectStuck();
   ++tick_;
   m_.ticks = tick_;
   m_.queueSum += static_cast<long>(pending_.size());

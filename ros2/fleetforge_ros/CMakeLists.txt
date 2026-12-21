@@ -23,5 +23,5 @@ target_link_libraries(marker_detector ff_core)
 ament_target_dependencies(marker_detector rclcpp fleetforge_interfaces sensor_msgs geometry_msgs std_msgs)
 
 install(TARGETS sim_bridge marker_detector DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY launch urdf config rviz DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY launch urdf config DESTINATION share/${PROJECT_NAME})
 ament_package()

@@ -46,11 +46,13 @@ struct SimConfig {
   int initialOrders = 0;           // burst of orders released at tick 0 (for makespan / drain experiments)
   int stations = 0;                // pickup (and dropoff) stations; 0 = auto (height/4, min 2)
   bool exclusivePickup = false;    // true = at most one robot may head for a given pickup cell (old policy; throttles large fleets, see docs/SATURATION.md)
+  int stuckTicks = 20;             // a robot with a goal that has not moved for this many ticks is 'stuck'
+  int maxAttempts = 3;             // an order released back to the queue this many times is abandoned
   bool incrementalReplan = false;  // replan only robots whose goal changed; others keep their plan as fixed reservations
   int deadlineSlack = 300;  // ticks after release
 };
 
-struct Order { int id; Cell pickup, dropoff; int released, deadline, priority = 0, doneTick = -1, robot = -1; bool cancelled = false; };
+struct Order { int id; Cell pickup, dropoff; int released, deadline, priority = 0, doneTick = -1, robot = -1; bool cancelled = false; int attempts = 0; };
 
 struct Robot {
   int id;
@@ -61,6 +63,7 @@ struct Robot {
   std::vector<Cell> plan;
   int planTick = 0;
   int distance = 0, idleTicks = 0, ordersDone = 0;
+  int stillTicks = 0;  // consecutive ticks with a goal but no movement
 };
 
 struct Metrics {
@@ -76,11 +79,15 @@ struct Metrics {
   long modeTicks[6] = {0, 0, 0, 0, 0, 0};  // indexed by RobotMode
   long waitingTicks = 0, queueSum = 0, pickupBusySkips = 0;
   int maxQueue = 0;
+  int stuckEvents = 0, deadlocks = 0, recoveries = 0, ordersAbandoned = 0;
   int doneByPriority[3] = {0, 0, 0};
   long long waitSumByPriority[3] = {0, 0, 0};  // completion latency (release -> delivered)
 };
 
 Grid makeWarehouseGrid(int w, int h);
+
+// Wait-for graph cycle finder: waitsFor[i] = robot that i is blocked by (or -1). Returns each cycle once (members in discovery order).
+std::vector<std::vector<int>> findWaitCycles(const std::vector<int>& waitsFor);
 
 class Simulation {
  public:
@@ -109,6 +116,8 @@ class Simulation {
   void assign();
   void replan();
   bool replanIncremental();
+  void detectStuck();
+  void abandonOrder(Robot& r);
   void markDirty(int id) { dirty_[id] = 1; needReplan_ = true; }
   void releaseOrders();
 
@@ -123,6 +132,7 @@ class Simulation {
   int tick_ = 0;
   bool needReplan_ = false, fullReplan_ = false;
   std::vector<char> dirty_;
+  std::vector<int> recoveryFront_;
   long long completionSum_ = 0;
 };
 

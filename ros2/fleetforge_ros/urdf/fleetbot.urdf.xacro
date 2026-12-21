@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<robot name="fleetbot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="prefix" default=""/>
+  <xacro:property name="p" value="$(arg prefix)"/>
+  <xacro:property name="wheel_r" value="0.06"/>
+  <xacro:property name="track" value="0.30"/>
+  <link name="${p}base_link">
+    <visual><geometry><box size="0.40 0.30 0.12"/></geometry><material name="body"><color rgba="0.1 0.5 0.8 1"/></material></visual>
+    <collision><geometry><box size="0.40 0.30 0.12"/></geometry></collision>
+    <inertial><mass value="12.0"/><inertia ixx="0.11" ixy="0" ixz="0" iyy="0.19" iyz="0" izz="0.27"/></inertial>
+  </link>
+  <xacro:macro name="wheel" params="side y">
+    <link name="${p}${side}_wheel_link">
+      <visual><origin rpy="1.5708 0 0"/><geometry><cylinder radius="${wheel_r}" length="0.04"/></geometry><material name="tire"><color rgba="0.1 0.1 0.1 1"/></material></visual>
+      <inertial><mass value="0.5"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/></inertial>
+    </link>
+    <joint name="${p}${side}_wheel_joint" type="continuous">
+      <parent link="${p}base_link"/><child link="${p}${side}_wheel_link"/>
+      <origin xyz="0 ${y} -0.03"/><axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:wheel side="left" y="${track/2}"/>
+  <xacro:wheel side="right" y="${-track/2}"/>
+  <link name="${p}laser_link"><visual><geometry><cylinder radius="0.04" length="0.05"/></geometry></visual></link>
+  <joint name="${p}laser_joint" type="fixed"><parent link="${p}base_link"/><child link="${p}laser_link"/><origin xyz="0 0 0.09"/></joint>
+  <link name="${p}camera_link"/>
+  <joint name="${p}camera_joint" type="fixed"><parent link="${p}base_link"/><child link="${p}camera_link"/><origin xyz="0.2 0 0.05"/></joint>
+</robot>

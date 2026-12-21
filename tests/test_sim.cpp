@@ -184,3 +184,53 @@ TEST(Commands, DynamicObstacleIsAvoidedAndRefusedUnderRobot) {
   EXPECT_EQ(s.metrics().collisions, 0);
   for (int x = 1; x <= 12; ++x) EXPECT_TRUE(s.grid().blocked({x, 22}));
 }
+
+// ---- stuck / deadlock detection and recovery ----
+TEST(Deadlock, WaitForCycleFinder) {
+  EXPECT_TRUE(findWaitCycles({-1, 0, 1}).empty());                         // chain, no cycle
+  auto c = findWaitCycles({1, 2, 0, -1});                                  // 3-cycle
+  ASSERT_EQ(c.size(), 1u);
+  EXPECT_EQ(c[0].size(), 3u);
+  auto two = findWaitCycles({1, 0, 3, 2, 0});                              // two 2-cycles + a tail robot waiting on one
+  EXPECT_EQ(two.size(), 2u);
+}
+// Corridor world: columns x=3..36 are walled off except row y=9, so all left<->right traffic uses one 1-wide corridor.
+static Simulation corridorSim(int robots) {
+  SimConfig c; c.robots = robots; c.orderProb = 0; c.ticks = 3000; c.incrementalReplan = true; c.stuckTicks = 15;
+  Simulation s(c);
+  for (int x = 3; x <= 36; ++x) for (int y = 0; y < 24; ++y) if (y != 9) s.setObstacle({x, y}, true);
+  return s;
+}
+TEST(Deadlock, BrokenRobotBlockingCorridorTriggersRecoveryAndOrdersSurvive) {
+  Simulation s = corridorSim(3);
+  int id = s.submitOrder({0, 1}, {39, 1});
+  int victim = -1;
+  for (int i = 0; i < 400 && victim < 0; ++i) {  // run until some robot is inside the corridor, then break it
+    s.step();
+    for (auto& r : s.robots()) if (r.pos.x > 5 && r.pos.x < 34 && r.pos.y == 9) victim = r.id;
+  }
+  ASSERT_GE(victim, 0);
+  ASSERT_TRUE(s.failRobot(victim));
+  for (int i = 0; i < 400; ++i) s.step();
+  EXPECT_GT(s.metrics().stuckEvents + s.metrics().recoveries, 0);
+  EXPECT_EQ(s.metrics().collisions, 0);
+  ASSERT_TRUE(s.repairRobot(victim));
+  s.run();
+  EXPECT_TRUE(s.orders()[id].doneTick >= 0 || s.orders()[id].cancelled);
+  EXPECT_EQ(s.metrics().collisions, 0);
+}
+TEST(Deadlock, UnreachableOrderIsAbandonedNotLoopedForever) {
+  Simulation s = corridorSim(2);
+  EXPECT_TRUE(s.setObstacle({20, 9}, true));  // sever the corridor entirely
+  int id = s.submitOrder({0, 1}, {39, 1});
+  s.run();
+  EXPECT_LT(s.orders()[id].doneTick, 0);
+  EXPECT_EQ(s.metrics().collisions, 0);
+  EXPECT_EQ(s.metrics().ordersCompleted, 0);
+}
+TEST(Deadlock, NormalWorkloadsHaveNoStuckEvents) {
+  SimConfig c; c.robots = 25; c.seed = 1; c.orderProb = 0.25; c.ticks = 800; c.incrementalReplan = true;
+  Simulation s(c); s.run();
+  EXPECT_EQ(s.metrics().stuckEvents, 0);
+  EXPECT_EQ(s.metrics().deadlocks, 0);
+}
