@@ -40,7 +40,7 @@ it is falling back to prioritized). Do not cite as a benchmark; proper suite is 
 - 13-scenario library (scenarios/, 2 flagged limitations), scenario matrix (results/scenario_matrix.md; 0 collisions in all runs).
 - `ff_server` (JSON lines) + FastAPI/WebSocket backend (python/fleetforge_api): 13 pytest pass. Prometheus /metrics. Lab endpoint runs headless engine comparisons.
 - React+TS Canvas UI (web/): 7 views, dark mode, keyboard canvas nav; 4 vitest + 8 Playwright pass. Screenshots in docs/screenshots; static recorded replay docs/showcase (labelled as recorded).
-- Test status: 53 C++ (ASan+UBSan, TSan clean on the 53-test build before the final planner horizon change; rerun at end), 7 perception, 13 pytest, 4 vitest, 8 Playwright, 18 ROS checks. Coverage engine/ 98.5% lines / 72.6% branches (results/coverage.txt).
+- Test status: 53 C++ (ASan+UBSan and TSan clean, rerun after the final planner changes), 7 perception, 13 pytest, 4 vitest, 8 Playwright, 18 ROS checks. Coverage engine/ 98.5% lines / 72.6% branches (results/coverage.txt).
 - Docs: README, SPECIFICATION, ARCHITECTURE, DECISIONS, TESTING, NOTICE, KNOWN_LIMITATIONS, RESUME_EVIDENCE, docs/*.
 - CLI `./ff`: setup/start/stop/build/test/asan/tsan/pytest/web-test/e2e/scenario/ros2/coverage/lint/docker/bench/run.
 
