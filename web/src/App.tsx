@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { get, post } from "./api";
 import { accumulateHeat, draw, fitView, MODE_COLOR, pickCell, pickRobot, type Layers } from "./render";
 import { useLive, useScenarios, type Live } from "./store";
+import { BarChart, MdTables, parseMdTable } from "./charts";
 import type { Robot, Snapshot, Static } from "./types";
 
 const VIEWS = ["Live simulator", "Scenario editor", "Fleet ops", "Algorithm lab", "Localization & perception", "Failure simulation", "Benchmarks & health"] as const;
@@ -149,6 +150,12 @@ function LabView() {
     {err && <p className="warn" role="alert">{err}</p>}
     {out && <table aria-label="Lab results"><thead><tr><th>Variant</th><th>Completed</th><th>Distance</th><th>Nodes expanded</th><th>Planning ms</th><th>Replans</th><th>Deadline viol.</th><th>Collisions</th></tr></thead><tbody>
       {out.aggregate.map((a: any) => <tr key={a.label}><td>{a.label}</td><td>{a.completed}</td><td>{a.total_distance}</td><td>{a.nodes_expanded}</td><td>{a.planning_ms}</td><td>{a.replans}</td><td>{a.deadline_violations}</td><td>{a.collisions}</td></tr>)}</tbody></table>}
+    {out && <div className="charts">
+      <BarChart title="Orders completed (higher is better)" bars={out.aggregate.map((a: any) => ({ label: a.label, value: a.completed }))} />
+      <BarChart title="Deadline violations (lower is better)" bars={out.aggregate.map((a: any) => ({ label: a.label, value: a.deadline_violations }))} />
+      <BarChart title="Planning time, ms (lower is better)" bars={out.aggregate.map((a: any) => ({ label: a.label, value: a.planning_ms }))} />
+      <BarChart title="Nodes expanded" bars={out.aggregate.map((a: any) => ({ label: a.label, value: a.nodes_expanded }))} fmt={(v) => v.toFixed(0)} />
+    </div>}
   </section>;
 }
 
@@ -156,12 +163,14 @@ function LocView({ live }: { live: Live }) {
   const [perc, setPerc] = useState("");
   useEffect(() => { fetch("/api/results/perception_eval.md").then((r) => r.ok ? r.text() : "Perception results not recorded.").then(setPerc); }, []);
   const rows = live.snap?.robots.slice(0, 12) ?? [], m = live.snap?.metrics ?? {};
+  const pt = parseMdTable(perc, "condition"), pp = pt ? pt.filter((r) => r[0].startsWith("distance")).map((r) => ({ label: r[0].replace("distance ", ""), value: parseFloat(r[4]) })) : null;
   return <><section className="card"><h2>Localization (live)</h2>
     {!live.st?.sensors ? <p className="warn">Sensors are off for this scenario (fleet &gt; 25 robots). Load “Localization noise”.</p> : null}
     <div className="kv"><span>Mean tracking error</span><span>{m.track_err_mean?.toFixed(3)} m</span><span>Mean EKF error</span><span>{m.loc_err_mean?.toFixed(3)} m</span><span>Raw odometry error</span><span>{m.raw_odo_err_mean?.toFixed(3)} m</span><span>Min robot separation</span><span>{m.min_separation} m</span></div>
     <table aria-label="Per-robot localization"><thead><tr><th>#</th><th>EKF err (cm)</th><th>Truth</th><th>Estimate</th></tr></thead><tbody>{rows.map((r) => <tr key={r.id}><td>{r.id}</td><td>{(Math.hypot(r.ex - r.x, r.ey - r.y) * 100).toFixed(1)}</td><td>{r.x.toFixed(2)},{r.y.toFixed(2)}</td><td>{r.ex.toFixed(2)},{r.ey.toFixed(2)}</td></tr>)}</tbody></table>
+    {live.st?.sensors && m.raw_odo_err_mean !== undefined && <BarChart title="Mean position error, metres (lower is better)" bars={[{ label: "raw odometry", value: m.raw_odo_err_mean, color: "var(--bad)" }, { label: "EKF estimate", value: m.loc_err_mean, color: "var(--ok)" }, { label: "tracking vs plan", value: m.track_err_mean }]} fmt={(v) => v.toFixed(3)} />}
     <p className="note">Synthetic sensors with a perfect known map — optimistic (see docs/LOCALIZATION.md).</p></section>
-    <aside className="card"><h2>ArUco perception (recorded, synthetic frames)</h2><pre style={{ whiteSpace: "pre-wrap", fontSize: 11, maxHeight: 480, overflow: "auto" }}>{perc}</pre></aside></>;
+    <aside className="card"><h2>ArUco perception (recorded, synthetic frames)</h2>{pp && <BarChart title="Median position error vs distance, cm" bars={pp} fmt={(v) => v.toFixed(1)} />}<div className="mdbox"><MdTables text={perc.split("## Preprocessing: CLAHE")[0]} /></div></aside></>;
 }
 
 function FailureView({ live, scenarios, dark }: { live: Live; scenarios: ReturnType<typeof useScenarios>; dark: boolean }) {
@@ -185,7 +194,7 @@ function BenchView({ live }: { live: Live }) {
   useEffect(() => { fetch("/api/results/fleet_scaling.md").then((r) => r.ok ? r.text() : "").then(setScal); }, []);
   return <><section className="card"><h2>Service health</h2><div className="kv"><span>API</span><span data-testid="health">{health?.status ?? "…"}</span><span>Engine process</span><span>{String(health?.engine_alive)}</span><span>WebSocket</span><span>{live.connected ? "connected" : "disconnected"}</span><span>Uptime</span><span>{health?.uptime_s}s</span></div>
     <h2>Prometheus /metrics</h2><pre style={{ fontSize: 11, maxHeight: 300, overflow: "auto" }}>{metrics}</pre></section>
-    <aside className="card"><h2>Recorded fleet-scaling benchmark (measured earlier)</h2><pre style={{ whiteSpace: "pre-wrap", fontSize: 11, maxHeight: 520, overflow: "auto" }}>{scal || "not recorded"}</pre></aside></>;
+    <aside className="card"><h2>Recorded fleet-scaling benchmark (measured earlier)</h2><div className="mdbox">{scal ? <MdTables text={scal} /> : "not recorded"}</div></aside></>;
 }
 
 export function App() {
@@ -196,7 +205,7 @@ export function App() {
   return <>
     <header><h1>FleetForge</h1>
       <nav role="tablist" aria-label="Views">{VIEWS.map((v) => <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>{v}</button>)}</nav>
-      <span style={{ marginLeft: "auto" }} className="note" data-testid="conn">{live.connected ? "● connected" : "○ reconnecting…"}</span>
+      <span style={{ marginLeft: "auto", color: live.connected ? "var(--ok)" : "var(--bad)" }} data-testid="conn">{live.connected ? "● connected" : "○ reconnecting…"}</span>
       <button onClick={() => setDark(!dark)} aria-pressed={dark}>Dark</button></header>
     {!live.connected && <div className="banner" role="alert">Backend not reachable — the simulator runs in the C++ engine behind the API. Retrying…</div>}
     <main>

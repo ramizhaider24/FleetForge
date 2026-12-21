@@ -11,3 +11,8 @@ web/test-results/
 web/playwright-report/
 __pycache__/
 .pytest_cache/
+.coverage
+web/coverage/
+log/
+*.pid
+test-results/

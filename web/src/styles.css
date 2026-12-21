@@ -1,4 +1,4 @@
-:root{--bg:#f4f6f9;--panel:#fff;--ink:#17202b;--mute:#5b6676;--line:#dde3ec;--acc:#2563eb;--bad:#dc2626;--ok:#16a34a}
+:root{--c1:#3b82f6;--c2:#22c55e;--c3:#f59e0b;--c4:#a78bfa;--c5:#ec4899;--bg:#f4f6f9;--panel:#fff;--ink:#17202b;--mute:#5b6676;--line:#dde3ec;--acc:#2563eb;--bad:#dc2626;--ok:#16a34a}
 :root[data-theme=dark]{--bg:#0b0f14;--panel:#141a22;--ink:#e6ebf2;--mute:#9aa6b6;--line:#243040;--acc:#60a5fa;--bad:#f87171;--ok:#4ade80}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
 header{display:flex;gap:12px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
@@ -22,3 +22,14 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 .events{max-height:220px;overflow:auto;font:12px ui-monospace,monospace}
 .banner{padding:6px 16px;background:#7c2d12;color:#fff}
 label{display:flex;gap:4px;align-items:center}
+
+.chart{margin:8px 0;padding:0}.chart figcaption{font-size:12px;color:var(--mute);margin-bottom:4px}
+.barrow{display:grid;grid-template-columns:130px 1fr 70px;gap:8px;align-items:center;font-size:12px;margin:2px 0}
+.bartrack{background:var(--line);border-radius:4px;height:12px;overflow:hidden}.barfill{display:block;height:100%;border-radius:4px}
+.barval{text-align:right;font-variant-numeric:tabular-nums}.barlabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px}
+.scrollx{overflow-x:auto}.mdbox{max-height:520px;overflow:auto}.md h3{font-size:13px;margin:10px 0 4px}.md table{font-size:12px}
+header h1::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--acc),var(--c4));margin-right:8px}
+.statusdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+table{display:block;overflow-x:auto}
+@media(max-width:600px){header{padding:6px 10px}main{padding:8px}.barrow{grid-template-columns:90px 1fr 60px}.canvaswrap{height:50vh}}
