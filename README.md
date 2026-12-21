@@ -1,8 +1,22 @@
 # FleetForge
 
+[![CI](https://github.com/ramizhaider24/FleetForge/actions/workflows/ci.yml/badge.svg)](https://github.com/ramizhaider24/FleetForge/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C)
+![ROS 2 Humble](https://img.shields.io/badge/ROS%202-Humble%20(Docker)-22314E)
+![Python](https://img.shields.io/badge/FastAPI-Python-009688)
+![React](https://img.shields.io/badge/React-TypeScript-61DAFB)
+![Simulation only](https://img.shields.io/badge/scope-simulation%20only-lightgrey)
+![AI-assisted](https://img.shields.io/badge/built%20with-Claude%20Code-orange)
+
+
 Autonomous warehouse-robot fleet simulation and fleet-management stack: a deterministic C++20 engine (MAPF planners, schedulers, control, EKF localization), a FastAPI/WebSocket service, a React + TypeScript Canvas UI, a ROS 2 Humble bridge, and OpenCV ArUco perception.
 
 > **Disclosure.** This project was built with AI assistance (Claude Code) under the owner's direction. Everything is **simulation**: synthetic sensors, synthetic camera frames, no physical robots, no Gazebo physics, no production deployment. It costs $0 and runs locally. Nothing has been published.
+
+**Links:** [Static showcase (recorded, no backend)](https://ramizhaider24.github.io/FleetForge/showcase/) · [Demo video (40 s recording of the real local app)](docs/demo/fleetforge-demo.webm) · [Screenshots](docs/screenshots/) · [Architecture](ARCHITECTURE.md) · [Docs](docs/) · [Benchmark audit](results/benchmark_audit.md)
+
+The CI badge reflects the real GitHub Actions status. The other badges are static labels, not verification results.
 
 ![Live simulator](docs/screenshots/live-simulator.png)
 
