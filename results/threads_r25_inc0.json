@@ -1,0 +1,62 @@
+{
+ "robots": "25",
+ "sims": "24",
+ "ticks": "600",
+ "incremental": "0",
+ "rows": [
+  {
+   "threads": 1,
+   "wallSec": 20.827,
+   "cpuSec": 20.778,
+   "avgCores": 1.0,
+   "simsPerSec": 1.152,
+   "maxRssMB": 3.8,
+   "checksum": 8696401645735353715
+  },
+  {
+   "threads": 2,
+   "wallSec": 10.953,
+   "cpuSec": 20.831,
+   "avgCores": 1.9,
+   "simsPerSec": 2.191,
+   "maxRssMB": 4.7,
+   "checksum": 8696401645735353715
+  },
+  {
+   "threads": 4,
+   "wallSec": 5.87,
+   "cpuSec": 20.964,
+   "avgCores": 3.57,
+   "simsPerSec": 4.089,
+   "maxRssMB": 5.4,
+   "checksum": 8696401645735353715
+  },
+  {
+   "threads": 6,
+   "wallSec": 4.045,
+   "cpuSec": 21.59,
+   "avgCores": 5.34,
+   "simsPerSec": 5.934,
+   "maxRssMB": 6.0,
+   "checksum": 8696401645735353715
+  },
+  {
+   "threads": 8,
+   "wallSec": 3.726,
+   "cpuSec": 24.968,
+   "avgCores": 6.7,
+   "simsPerSec": 6.441,
+   "maxRssMB": 6.6,
+   "checksum": 8696401645735353715
+  },
+  {
+   "threads": 12,
+   "wallSec": 3.067,
+   "cpuSec": 29.786,
+   "avgCores": 9.72,
+   "simsPerSec": 7.826,
+   "maxRssMB": 7.6,
+   "checksum": 8696401645735353715
+  }
+ ]
+}

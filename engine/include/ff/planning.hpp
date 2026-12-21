@@ -6,6 +6,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "ff/flatset.hpp"
 #include "ff/grid.hpp"
 
 namespace ff {
@@ -39,7 +40,7 @@ class Reservations {
   int maxTime() const { return maxT_; }
 
  private:
-  std::unordered_set<std::uint64_t> vertex_, moves_;
+  FlatSet vertex_, moves_;
   std::unordered_map<std::uint64_t, int> last_;    // cell -> latest reserved time
   std::unordered_map<std::uint64_t, int> parked_;  // cell -> time from which permanently occupied
   int maxT_ = -1;

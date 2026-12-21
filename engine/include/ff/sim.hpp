@@ -43,6 +43,7 @@ struct SimConfig {
   double highPriorityFrac = 0.2, midPriorityFrac = 0.3;  // order priority mix (2 = high, 1 = mid, 0 = low)
   double moveDrain = 0.05, idleDrain = 0.005, chargeRate = 0.5;  // battery % per tick
   double reserveBattery = 5, lowBattery = 20, resumeBattery = 80, initialBattery = 100;
+  bool incrementalReplan = false;  // replan only robots whose goal changed; others keep their plan as fixed reservations
   int deadlineSlack = 300;  // ticks after release
 };
 
@@ -62,7 +63,7 @@ struct Robot {
 struct Metrics {
   int ticks = 0, ordersReleased = 0, ordersCompleted = 0, deadlineViolations = 0;
   int collisions = 0;        // vertex/edge collisions detected in executed motion
-  int replans = 0, planFailures = 0;
+  int replans = 0, planFailures = 0, incrementalReplans = 0;
   int deadRobots = 0;
   long totalDistance = 0, idleRobotTicks = 0;
   long long nodesExpanded = 0;
@@ -90,6 +91,8 @@ class Simulation {
   Cell goalOf(const Robot& r) const;
   void assign();
   void replan();
+  bool replanIncremental();
+  void markDirty(int id) { dirty_[id] = 1; needReplan_ = true; }
   void releaseOrders();
 
   SimConfig cfg_;
@@ -101,7 +104,8 @@ class Simulation {
   std::vector<Cell> pickups_, dropoffs_;
   Metrics m_;
   int tick_ = 0;
-  bool needReplan_ = false;
+  bool needReplan_ = false, fullReplan_ = false;
+  std::vector<char> dirty_;
   long long completionSum_ = 0;
 };
 

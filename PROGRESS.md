@@ -21,6 +21,8 @@ Docker CLI 29.1.3 (daemon **not verified running**; ROS2/Gazebo not yet attempte
 
 - Localization: simulated odometry/gyro/LiDAR, 5-state EKF on known map (docs/LOCALIZATION.md, results/localization_*.jsonl). 32 tests pass. Not yet wired into the fleet sim/UI.
 
+- Concurrency/perf: ThreadPool + parallel batch runner (TSan clean), profiling with `sample`, FlatSet optimization (identical output, 2.2x), incremental replanning (opt-in), Google Benchmark micro-suite, fleet-size (1-100 robots) and thread-scaling benchmarks (docs/CONCURRENCY.md, results/). 39 tests pass. Commands: `./ff tsan`, `./ff bench`.
+
 ## First measured data (seed 1, 1500 ticks, rate 0.08, Release, this machine; single run, not a benchmark suite)
 | planner | robots | completed/released | collisions | planning ms (total) |
 |---|---|---|---|---|
@@ -32,13 +34,13 @@ it is falling back to prioritized). Do not cite as a benchmark; proper suite is 
 ## NOT done (honest status: everything below is unimplemented)
 Integrating control/localization into fleet sim, OR-Tools,
 task cancellation/reassignment API, dynamic obstacles, breakdown/e-stop injection, deadlock detector (only retry),
-path smoothing, thread pool/parallel planning, OpenCV/ArUco, ROS2/Gazebo, FastAPI+WebSocket, React UI, Playwright,
-Google Benchmark, TSan, coverage, clang-tidy, Docker, CI, Prometheus/Grafana, remaining docs, screenshots, video, showcase.
+path smoothing, OpenCV/ArUco, ROS2/Gazebo, FastAPI+WebSocket, React UI, Playwright,
+coverage, clang-tidy, Docker, CI, Prometheus/Grafana, remaining docs, screenshots, video, showcase.
 
 ## Next steps (suggested order)
 1. (done) scheduling. Remaining scheduling gaps: task cancellation/reassignment API, charging-station reservations.
 2. (done) sensors + EKF. Remaining: wire control+localization into fleet sim.
-3. Thread pool for batch/parallel replanning; Google Benchmark; profile (Instruments/`sample`).
+3. (done) concurrency/benchmarks. Remaining: deadlock detector, p99 tick latency, CPU/mem over long runs.
 4. FastAPI bridge (JSON over WebSocket first; protobuf only if justified) + React/Canvas UI.
 5. Docker + ROS2 Humble container (verify daemon first); OpenCV ArUco eval.
 6. Docs, evidence matrix, CI, portfolio assets. Do not publish without explicit user authorization.

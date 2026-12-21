@@ -98,11 +98,11 @@ void Reservations::addPath(const std::vector<Cell>& p, bool park) {
   }
 }
 bool Reservations::vertexBlocked(Cell c, int t) const {
-  if (vertex_.count(vKey(c, t))) return true;
+  if (vertex_.contains(vKey(c, t))) return true;
   auto it = parked_.find(cellKey(c));
   return it != parked_.end() && t >= it->second;
 }
-bool Reservations::moveBlocked(Cell a, Cell b, int t) const { return moves_.count(mKey(a, b, t)) > 0; }
+bool Reservations::moveBlocked(Cell a, Cell b, int t) const { return moves_.contains(mKey(a, b, t)); }
 int Reservations::lastBlockedTime(Cell c) const {
   if (parked_.count(cellKey(c))) return INT_MAX;
   auto it = last_.find(cellKey(c));
@@ -120,13 +120,13 @@ STResult spaceTimeAStar(const Grid& g, Cell s, Cell goal, const Reservations& re
   auto cmp = [](const QE& a, const QE& b) { return a.f != b.f ? a.f > b.f : a.t < b.t; };
   std::priority_queue<QE, std::vector<QE>, decltype(cmp)> open(cmp);
   std::vector<Node> nodes{{s, 0, -1}};
-  std::unordered_set<std::uint64_t> closed;
+  FlatSet closed(4096);
   open.push({manhattan(s, goal), 0, 0});
   while (!open.empty()) {
     QE e = open.top();
     open.pop();
     Node n = nodes[e.idx];
-    if (!closed.insert(vKey(n.c, n.t)).second) continue;
+    if (!closed.insert(vKey(n.c, n.t))) continue;
     if (++r.expanded > maxExpand) return r;
     if (n.c == goal && (!stayAtGoal || n.t > res.lastBlockedTime(goal))) {
       r.found = true;
@@ -140,7 +140,7 @@ STResult spaceTimeAStar(const Grid& g, Cell s, Cell goal, const Reservations& re
       if (d < 4 && g.blocked(nc)) continue;
       if (res.vertexBlocked(nc, n.t + 1)) continue;
       if (d < 4 && res.moveBlocked(n.c, nc, n.t)) continue;
-      if (closed.count(vKey(nc, n.t + 1))) continue;
+      if (closed.contains(vKey(nc, n.t + 1))) continue;
       nodes.push_back({nc, n.t + 1, e.idx});
       open.push({n.t + 1 + manhattan(nc, goal), n.t + 1, static_cast<int>(nodes.size()) - 1});
     }

@@ -99,3 +99,20 @@ TEST(Scheduler, PriorityCutsHighPriorityLatencyVsNearestUnderOverload) {
   };
   EXPECT_LT(hiLatency(SchedulerKind::Priority), 0.6 * hiLatency(SchedulerKind::Nearest));
 }
+
+TEST(Sim, IncrementalReplanCollisionFreeAcrossSeedsAndFleetSizes) {
+  for (int robots : {4, 12, 25})
+    for (std::uint64_t seed = 1; seed <= 4; ++seed) {
+      SimConfig c = cfg(robots, seed); c.incrementalReplan = true; c.orderProb = 0.01 * robots; c.width = 40;
+      Simulation s(c); s.run();
+      EXPECT_EQ(s.metrics().collisions, 0) << robots << " robots seed " << seed;
+      EXPECT_GT(s.metrics().ordersCompleted, 0);
+      EXPECT_GT(s.metrics().incrementalReplans, 0);
+    }
+}
+TEST(Sim, IncrementalReplanDeterministic) {
+  SimConfig c = cfg(10, 3); c.incrementalReplan = true;
+  Simulation a(c), b(c); a.run(); b.run();
+  EXPECT_EQ(a.metrics().totalDistance, b.metrics().totalDistance);
+  EXPECT_EQ(a.metrics().ordersCompleted, b.metrics().ordersCompleted);
+}

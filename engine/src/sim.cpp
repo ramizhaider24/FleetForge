@@ -32,6 +32,7 @@ Simulation::Simulation(SimConfig cfg)
     r.plan = {r.pos};
     robots_.push_back(r);
   }
+  dirty_.assign(robots_.size(), 0);
 }
 
 Cell Simulation::goalOf(const Robot& r) const {
@@ -172,12 +173,51 @@ void Simulation::assign() {
     r.order = oid;
     orders_[oid].robot = rid;
     pending_.erase(std::find(pending_.begin(), pending_.end(), oid));
-    needReplan_ = true;
+    markDirty(rid);
   }
+}
+
+bool Simulation::replanIncremental() {
+  // Robots that are not dirty keep their remaining plan as fixed higher-priority reservations; only dirty robots are re-planned.
+  const int n = static_cast<int>(robots_.size());
+  Reservations res;
+  std::vector<int> dirty;
+  for (int i = 0; i < n; ++i) {
+    if (dirty_[i]) { dirty.push_back(i); continue; }
+    const Robot& r = robots_[i];
+    int k = std::min(tick_ - r.planTick, static_cast<int>(r.plan.size()) - 1);
+    std::vector<Cell> suffix(r.plan.begin() + k, r.plan.end());
+    bool trans = r.mode == RobotMode::ToPickup || r.mode == RobotMode::ToDropoff;
+    res.addPath(suffix, !trans || suffix.size() == 1);
+  }
+  std::stable_sort(dirty.begin(), dirty.end(), [&](int a, int b) {
+    return (robots_[a].mode == RobotMode::ToDropoff) > (robots_[b].mode == RobotMode::ToDropoff);
+  });
+  std::vector<std::vector<Cell>> fresh(n);
+  for (int i : dirty) {
+    Robot& r = robots_[i];
+    Cell goal = goalOf(r);
+    bool trans = (r.mode == RobotMode::ToPickup || r.mode == RobotMode::ToDropoff) && goal != r.pos;
+    STResult p = spaceTimeAStar(grid_, r.pos, goal, res, -1, 2'000'000, !trans);
+    m_.nodesExpanded += p.expanded;
+    if (!p.found) return false;
+    res.addPath(p.path, !trans);
+    fresh[i] = std::move(p.path);
+  }
+  for (int i : dirty) { robots_[i].plan = std::move(fresh[i]); robots_[i].planTick = tick_; }
+  return true;
 }
 
 void Simulation::replan() {
   auto t0 = std::chrono::steady_clock::now();
+  if (cfg_.incrementalReplan && cfg_.planner == PlannerKind::Prioritized && !fullReplan_ && replanIncremental()) {
+    ++m_.replans;
+    ++m_.incrementalReplans;
+    m_.planningMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    std::fill(dirty_.begin(), dirty_.end(), 0);
+    needReplan_ = false;
+    return;
+  }
   const int n = static_cast<int>(robots_.size());
   std::vector<Cell> starts(n), goals(n);
   for (int i = 0; i < n; ++i) { starts[i] = robots_[i].pos; goals[i] = goalOf(robots_[i]); }
@@ -222,17 +262,19 @@ void Simulation::replan() {
   ++m_.replans;
   m_.planningMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
   needReplan_ = false;
+  fullReplan_ = false;
+  std::fill(dirty_.begin(), dirty_.end(), 0);
 }
 
 void Simulation::step() {
   releaseOrders();
   assign();
   for (auto& r : robots_)
-    if (r.mode == RobotMode::Idle && r.pos != r.dock && r.battery > 0) { r.mode = RobotMode::ToDock; needReplan_ = true; }
+    if (r.mode == RobotMode::Idle && r.pos != r.dock && r.battery > 0) { r.mode = RobotMode::ToDock; markDirty(r.id); }
   // Periodic retry for robots whose plan ended short of their goal.
   if (tick_ % 8 == 0)
     for (auto& r : robots_)
-      if (goalOf(r) != r.pos && r.plan.back() != goalOf(r)) needReplan_ = true;
+      if (goalOf(r) != r.pos && r.plan.back() != goalOf(r)) markDirty(r.id);
   if (needReplan_) replan();
 
   std::vector<Cell> before, after;
@@ -257,14 +299,14 @@ void Simulation::step() {
       if (!moved && r.pos == r.dock) r.battery = std::min(100.0, r.battery + cfg_.chargeRate + cfg_.idleDrain);
     }
     if (r.battery <= 0 && r.mode != RobotMode::Dead) {
-      r.battery = 0; r.mode = RobotMode::Dead; ++m_.deadRobots; needReplan_ = true;
+      r.battery = 0; r.mode = RobotMode::Dead; ++m_.deadRobots; markDirty(r.id); fullReplan_ = true;
       if (r.order >= 0 && orders_[r.order].doneTick < 0) { orders_[r.order].robot = -1; pending_.insert(pending_.begin(), r.order); r.order = -1; }
       continue;
     }
     if (!moved && r.mode != RobotMode::Charging && !(r.mode == RobotMode::Idle && r.pos == r.dock)) { ++r.idleTicks; ++m_.idleRobotTicks; }
     switch (r.mode) {
       case RobotMode::ToPickup:
-        if (r.pos == orders_[r.order].pickup) { r.mode = RobotMode::ToDropoff; needReplan_ = true; }
+        if (r.pos == orders_[r.order].pickup) { r.mode = RobotMode::ToDropoff; markDirty(r.id); }
         break;
       case RobotMode::ToDropoff:
         if (r.pos == orders_[r.order].dropoff) {
@@ -279,14 +321,14 @@ void Simulation::step() {
           m_.lastCompletionTick = o.doneTick;
           r.order = -1;
           r.mode = RobotMode::Idle;
-          needReplan_ = true;
+          markDirty(r.id);
         }
         break;
       case RobotMode::ToDock:
-        if (r.pos == r.dock) { r.mode = r.battery < cfg_.resumeBattery ? RobotMode::Charging : RobotMode::Idle; needReplan_ = true; }
+        if (r.pos == r.dock) { r.mode = r.battery < cfg_.resumeBattery ? RobotMode::Charging : RobotMode::Idle; markDirty(r.id); }
         break;
       case RobotMode::Idle:
-        if (r.battery < cfg_.lowBattery && r.pos != r.dock) { r.mode = RobotMode::ToDock; needReplan_ = true; }
+        if (r.battery < cfg_.lowBattery && r.pos != r.dock) { r.mode = RobotMode::ToDock; markDirty(r.id); }
         break;
       case RobotMode::Charging:
         if (r.battery >= cfg_.resumeBattery) r.mode = RobotMode::Idle;

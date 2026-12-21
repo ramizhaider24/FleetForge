@@ -6,7 +6,9 @@ case "${1:-help}" in
   build)   cmake -S . -B build >/dev/null && cmake --build build -j"$(sysctl -n hw.ncpu 2>/dev/null || nproc)" ;;
   test)    "$0" build && ./build/ff_tests ;;
   asan)    cmake -S . -B build-asan -DFF_SANITIZE="address;undefined" -DCMAKE_BUILD_TYPE=Debug >/dev/null && cmake --build build-asan -j8 && ./build-asan/ff_tests ;;
+  tsan)    cmake -S . -B build-tsan -DFF_SANITIZE=thread -DCMAKE_BUILD_TYPE=Debug >/dev/null && cmake --build build-tsan -j8 && ./build-tsan/ff_tests ;;
+  bench)   "$0" build >/dev/null && ./build/ff_micro --benchmark_min_time=0.3s && python3 scripts/bench_threads.py 25 24 600 1 ;;
   run)     shift; "$0" build >/dev/null && ./build/ff_run "$@" ;;
   compare) shift; "$0" build >/dev/null; for p in prioritized cbs; do ./build/ff_run --planner $p "$@"; done ;;
-  *) echo "usage: ./ff {build|test|asan|run [--robots N --seed S --ticks T --rate R --planner prioritized|cbs]|compare [args]}"; [ "${1:-help}" = help ] || exit 2 ;;
+  *) echo "usage: ./ff {build|test|asan|tsan|bench|run [--robots N --seed S --ticks T --rate R --planner prioritized|cbs]|compare [args]}"; [ "${1:-help}" = help ] || exit 2 ;;
 esac

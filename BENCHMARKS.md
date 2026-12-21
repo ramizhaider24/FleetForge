@@ -21,3 +21,6 @@ Reading these results honestly:
 - Hungarian gives at most a marginal completion gain (63.0 vs 60.8 in overload, 110.6 vs 110.4 otherwise). The workload rarely has several simultaneously idle robots competing for several orders, which is where Hungarian could differ from greedy.
 - "Mean latency" counts only completed orders, so under overload it is survivorship-biased (priority starves low-priority work, which then does not count).
 - Planner comparison (prioritized vs CBS) is in PROGRESS.md as a single run, not a benchmark.
+
+## Performance engineering (wall-clock) — see docs/CONCURRENCY.md
+Hardware/methodology are recorded there. Summary of measured effects (3 seeds, medians): flat hash sets ≈2.2x with identical outputs; incremental replanning 17.9x at 25 robots and 92.6x at 50 robots versus the original baseline (different plans, 0 collisions); thread-pool batches 6.8x on 12 threads (5.2x on 6). Fleet of 100 robots ran in ~1.1 s per 1000 ticks (incremental) but completes only ~29% of released orders — saturated.

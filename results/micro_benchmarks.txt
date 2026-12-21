@@ -1,0 +1,24 @@
+2026-12-20T20:10:19-05:00
+Running ./build/ff_micro
+CPU Caches:
+  L1 Data 32 KiB
+  L1 Instruction 32 KiB
+  L2 Unified 256 KiB (x6)
+  L3 Unified 12288 KiB
+Load Average: 4.55, 3.74, 4.37
+Benchmark                              Time             CPU   Iterations
+BM_Dijkstra                       115800 ns       115527 ns         3681
+BM_AStarManhattan                  12454 ns        12429 ns        33754
+BM_SpaceTimeAStar_Empty            22943 ns        22897 ns        18298
+BM_SpaceTimeAStar_Reserved/5        5617 ns         5604 ns        74386
+BM_SpaceTimeAStar_Reserved/20       5456 ns         5444 ns        76864
+BM_SpaceTimeAStar_Reserved/50       5187 ns         5179 ns        81277
+BM_Hungarian/10                     4213 ns         4206 ns        98064
+BM_Hungarian/50                   108121 ns       107890 ns         3870
+BM_Hungarian/100                  607293 ns       606287 ns          691
+BM_Raycast                          55.2 ns         55.1 ns      8480052
+BM_SimTick/10/0                     70.7 us         70.6 us         5231
+BM_SimTick/10/1                     39.3 us         39.2 us         9953
+BM_SimTick/25/0                     1801 us         1798 us          291
+BM_SimTick/25/1                      160 us          160 us         2404
+BM_SimTick/50/1                      368 us          367 us         1147
