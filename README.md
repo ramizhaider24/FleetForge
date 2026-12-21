@@ -34,10 +34,10 @@ The CI badge reflects the real GitHub Actions status. The other badges are stati
 | FastAPI + WebSocket backend, Prometheus `/metrics`, engine crash recovery | done, 16 pytest tests (92% line coverage) |
 | React UI, 7 views, dark mode, keyboard nav, charts | done; 12 vitest + 8 Playwright tests |
 | Docker app image, compose, Prometheus scrape, Grafana dashboard | built and run locally (healthy, restart tested) |
-| GitHub Actions workflow | passes actionlint; **never run on GitHub** |
+| GitHub Actions workflow (6 jobs: C++, ASan/UBSan, TSan, coverage, Python+web+Playwright, ROS 2) | passed on GitHub: run 50907193359 (first run failed one ROS check on slow DDS discovery; fixed with retries) |
 | RViz2 headless (Xvfb) | starts and renders TF/scan/odom; one screenshot, unpolished |
 
-Not done / not verified: Gazebo, Nav2, real hardware, GitHub Actions execution (workflow has never run remotely). Details: KNOWN_LIMITATIONS.md.
+Not done / not verified: Gazebo, Nav2, real hardware, branch protection and release automation. Details: KNOWN_LIMITATIONS.md.
 
 ## Quick start
 ```bash

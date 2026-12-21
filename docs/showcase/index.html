@@ -39,7 +39,7 @@ button,select{font:inherit;padding:4px 10px}svg{max-width:100%}</style>
 
 <h2>Verification summary</h2>
 <ul><li>C++: 54 GoogleTest tests; ASan, UBSan and TSan clean; engine line coverage 98.5%, branch 72.6% (perception/apps excluded).</li><li>ROS 2 Humble in Docker: 18/18 integration checks. RViz2 started headless under Xvfb; Gazebo and Nav2 not integrated.</li><li>Python: 16 pytest tests; frontend: 12 vitest tests, 8 Playwright tests.</li></ul>
-<h2>Limits</h2><p>Synthetic sensors with a perfect known map (EKF results are optimistic); heuristic deadlock detector that cannot route around a sealed aisle; CBS far slower than prioritized planning in-sim; single shared simulation session in the web service; GitHub Actions workflow has not run remotely. See KNOWN_LIMITATIONS.md.</p>
+<h2>Limits</h2><p>Synthetic sensors with a perfect known map (EKF results are optimistic); heuristic deadlock detector that cannot route around a sealed aisle; CBS far slower than prioritized planning in-sim; single shared simulation session in the web service; GitHub Actions passed once remotely after one flake fix (one run, not a reliability record). See KNOWN_LIMITATIONS.md.</p>
 </main>
 <script>
 fetch('data.json').then(r=>r.json()).then(D=>{const s=document.getElementById('s'),c=document.getElementById('c'),x=c.getContext('2d'),t=document.getElementById('t'),p=document.getElementById('p'),inf=document.getElementById('i');

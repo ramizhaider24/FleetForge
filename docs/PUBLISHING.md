@@ -8,5 +8,5 @@ Before publishing:
 3. Keep the AI-assisted-development disclosure (README, NOTICE, showcase page). LICENSE is MIT for original code; THIRD_PARTY_NOTICES.md lists dependencies.
 4. Create the GitHub repository yourself, then `git remote add origin <url> && git push -u origin master`.
 5. GitHub Pages: set source to branch `master`, folder `/docs`. `docs/index.html` redirects to `docs/showcase/` (self-contained: recorded replay, screenshots, 40 s demo video, benchmark tables; everything is labelled as recorded).
-6. After pushing, GitHub Actions will run `.github/workflows/ci.yml` for the first time. Expect to fix first-run issues; do not advertise a CI badge until it is green.
+6. Published: https://github.com/ramizhaider24/FleetForge ; Pages from `main` `/docs`; remote CI passed (run 50907193359) after fixing one ROS timing flake.
 7. Portfolio site: FleetForge entry added locally in the portfolio repository (not deployed). Update the GitHub/demo links there after publication.

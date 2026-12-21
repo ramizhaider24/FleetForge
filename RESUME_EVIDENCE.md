@@ -26,4 +26,4 @@ Developed with AI assistance (Claude Code); all data synthetic. Items not listed
 6. **ROS 2 Humble integration verified in Docker** (odometry, LaserScan, REP-105 TF, URDF, services, action, parameters, ArUco node): 18/18 automated checks; RViz2 ran headless. No Gazebo/Nav2/hardware.
 7. **OpenCV ArUco perception** evaluated on synthetic frames across distance, angle, light and noise: recall ~1.0 in most conditions, 31.6 cm position error at 6 m (results/perception_eval.md); found and fixed a NaN-confidence bug.
 8. **Full-stack service and UI:** FastAPI/WebSocket relay of authoritative engine state (a test proves API output equals direct engine output), Prometheus metrics, engine-crash auto-restart, Docker Compose with Prometheus/Grafana; React + TypeScript Canvas UI with 7 views; 16 pytest (92% coverage), 12 vitest (90%), 8 Playwright tests.
-Do not claim: production deployment, physical-robot or Gazebo validation, passing remote CI, or throughput numbers as general benchmarks.
+Do not claim: production deployment, physical-robot or Gazebo validation, a CI reliability record (one green run after one flake fix), or throughput numbers as general benchmarks.
