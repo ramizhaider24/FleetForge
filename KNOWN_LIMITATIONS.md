@@ -16,5 +16,9 @@
 - CBS inside the sim: ~28 s planning for 600 ticks of an 8-robot scenario (`limitation_cbs_latency`) vs ~30 ms prioritized.
 - Perception: synthetic frames only, OpenCV only in Docker; position error 31.6 cm at 6 m; p95 rotation error 9-15 deg; the dim-light sweep is weak (docs/PERCEPTION.md).
 - UI: backend is a single-session service (one shared simulation for all browser clients); no auth; not hardened for exposure beyond localhost.
-- Docker app image / docker-compose monitoring stack and GitHub Actions workflow: written, see PROGRESS.md for what was actually executed.
+- GitHub Actions workflow: passes actionlint and its commands were run locally, but it has never executed on GitHub; do not claim a passing CI until it does. Docker app image and compose stack were built and run locally.
+- Gazebo and Nav2 are not integrated (packages are installable on the Humble image; no physical simulation or navigation stack was built). RViz2 starts headless under Xvfb and shows TF/LaserScan/Odometry (docs/screenshots/rviz-headless.png), unpolished and not interactive.
+- The PID controller is available inside MotionLayer as an alternative to the default Kanayama tracker (similar tracking: 0.094 m vs 0.072 m mean on one 5-robot run); not tuned beyond that.
+- Benchmarks are single-machine wall-clock; see results/benchmark_audit.md for what each speedup does and does not mean.
+- Prometheus/Grafana monitoring runs only via `--profile monitoring`; default Grafana dashboards are minimal (six panels).
 - EKF results are optimistic (same sensor model as the filter, perfect map, NEES 11-31 vs ideal 3).

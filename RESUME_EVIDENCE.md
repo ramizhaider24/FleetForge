@@ -16,3 +16,14 @@
 | React+TypeScript Canvas UI (7 views) | web/ | 4 vitest, 8 Playwright (Chromium) | verified locally; screenshots in docs/screenshots |
 | 98.5% line / 72.6% branch coverage of engine core | results/coverage.txt | gcovr in Docker | verified; excludes perception/apps/Python/TS |
 Developed with AI assistance (Claude Code); all data synthetic. Items not listed here (Gazebo, RViz, CI execution, compose monitoring stack) are not claimed.
+
+## Resume-ready statements (each maps to files, tests and raw data)
+1. **Built FleetForge, a deterministic C++20 multi-robot warehouse simulator** with A*, space-time A*, prioritized planning and CBS, four schedulers (nearest, priority, EDF, Hungarian) and runtime fault injection; 54 GoogleTest tests, 98.5% line coverage of the engine core, ASan/UBSan/TSan clean. (engine/, tests/, results/coverage.txt)
+2. **Diagnosed and fixed a fleet-throughput collapse and a planner blow-up with instrumented experiments:** the 50-100-robot collapse was my own exclusive-pickup scheduling rule (docs/SATURATION.md), and a scenario matrix exposed 1.26 M ms of cumulative planning time from unreachable goals, cut to ~5 s via reachability pre-checks, failure backoff and a bounded search horizon (docs/DEADLOCK.md).
+3. **Profile-driven performance work, reported honestly:** open-addressing hash sets and a bounded horizon gave 2.0-2.1x with identical outputs at 25/50 robots; incremental replanning gave a further 8-40x but changes plans (results/benchmark_audit.md; run-to-run variation ~1%).
+4. **Stuck/deadlock detection and recovery** (wait-for-graph heuristic, priority inversion, order release) with 4 tests and a documented limitation scenario (sealed corridor).
+5. **Integrated control and localization into the fleet loop:** diff-drive MotionLayer with Kanayama or PID tracking and a per-robot 5-state EKF (odometry+gyro+LiDAR); EKF mean error 0.029 m vs 1.07 m raw odometry on the localization scenario (synthetic sensors, perfect map: optimistic).
+6. **ROS 2 Humble integration verified in Docker** (odometry, LaserScan, REP-105 TF, URDF, services, action, parameters, ArUco node): 18/18 automated checks; RViz2 ran headless. No Gazebo/Nav2/hardware.
+7. **OpenCV ArUco perception** evaluated on synthetic frames across distance, angle, light and noise: recall ~1.0 in most conditions, 31.6 cm position error at 6 m (results/perception_eval.md); found and fixed a NaN-confidence bug.
+8. **Full-stack service and UI:** FastAPI/WebSocket relay of authoritative engine state (a test proves API output equals direct engine output), Prometheus metrics, engine-crash auto-restart, Docker Compose with Prometheus/Grafana; React + TypeScript Canvas UI with 7 views; 16 pytest (92% coverage), 12 vitest (90%), 8 Playwright tests.
+Do not claim: production deployment, physical-robot or Gazebo validation, passing remote CI, or throughput numbers as general benchmarks.

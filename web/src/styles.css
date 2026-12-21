@@ -10,7 +10,7 @@ button[aria-pressed=true],button[aria-selected=true]{background:var(--acc);color
 button.danger{border-color:var(--bad);color:var(--bad)}
 main{padding:12px 16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 340px}
 @media(max-width:900px){main{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.card{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
 .card h2{font-size:13px;margin:0 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .canvaswrap{position:relative;width:100%;height:min(62vh,640px)}canvas{width:100%;height:100%;display:block;border-radius:6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
@@ -31,5 +31,6 @@ label{display:flex;gap:4px;align-items:center}
 .scrollx{overflow-x:auto}.mdbox{max-height:520px;overflow:auto}.md h3{font-size:13px;margin:10px 0 4px}.md table{font-size:12px}
 header h1::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--acc),var(--c4));margin-right:8px}
 .statusdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-table{display:block;overflow-x:auto}
-@media(max-width:600px){header{padding:6px 10px}main{padding:8px}.barrow{grid-template-columns:90px 1fr 60px}.canvaswrap{height:50vh}}
+@media(max-width:600px){header{padding:6px 10px}main{padding:8px}.barrow{grid-template-columns:90px 1fr 60px}.canvaswrap{height:38vh}}
+.kv{max-width:520px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}.stat{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.statv{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}.statl{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}details summary{cursor:pointer;color:var(--mute)}

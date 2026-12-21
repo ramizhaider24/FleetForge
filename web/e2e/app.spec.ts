@@ -54,6 +54,8 @@ test("algorithm lab compares schedulers", async ({ page }) => {
 test("benchmarks & health tab reports ok and prometheus", async ({ page }) => {
   await page.getByRole("tab", { name: "Benchmarks & health" }).click();
   await expect(page.getByTestId("health")).toHaveText("ok");
+  await expect(page.getByText("alive", { exact: true })).toBeVisible();
+  await page.getByText("Raw Prometheus /metrics").click();
   await expect(page.getByText("fleetforge_engine_up 1")).toBeVisible();
 });
 

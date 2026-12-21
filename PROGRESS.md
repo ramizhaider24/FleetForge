@@ -51,3 +51,11 @@ it is falling back to prioritized). Do not cite as a benchmark; proper suite is 
 
 ## Remaining ideas
 Retry app image build when online; frontend/python coverage; clang-tidy over all files; charging-station contention; video capture; publishing is the owner's decision (docs/PUBLISHING.md). Do not push without explicit authorization.
+
+## Final verification phase (2026-12-21)
+- Integration audit: MotionLayer (Kanayama or PID tracker + per-robot sensors/EKF) runs inside the fleet loop; PID was previously standalone and is now selectable (`controller=pid`, tested). A pytest proves API/UI metrics equal direct engine output. All 7 UI views exercised by Playwright/vitest; fixed a stale "running" state bug and engine-crash recovery.
+- Infra: app image built, compose + Prometheus scrape + Grafana dashboard + health/restart/shutdown verified locally; workflow passes actionlint; never run on GitHub.
+- Tests: 54 C++ (ASan/UBSan, TSan), 7 perception, 16 pytest (92% cov), 12 vitest (90% cov), 8 Playwright, 18 ROS checks; fresh clone verified on macOS and Linux/Docker. clang-tidy 0 warnings, clang-format clean.
+- Benchmarks audited and separated by kind (results/benchmark_audit.md). RViz2 headless works; Gazebo/Nav2 not integrated (documented).
+- UI polish (charts, stat tiles, md tables), screenshots, 40 s demo video (docs/demo), static showcase (docs/showcase), LICENSE (MIT), THIRD_PARTY_NOTICES, history purged of generated artifacts, portfolio entry added locally (not deployed, not committed there).
+- Nothing pushed/published/deployed.

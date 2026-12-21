@@ -170,7 +170,7 @@ function LocView({ live }: { live: Live }) {
     <table aria-label="Per-robot localization"><thead><tr><th>#</th><th>EKF err (cm)</th><th>Truth</th><th>Estimate</th></tr></thead><tbody>{rows.map((r) => <tr key={r.id}><td>{r.id}</td><td>{(Math.hypot(r.ex - r.x, r.ey - r.y) * 100).toFixed(1)}</td><td>{r.x.toFixed(2)},{r.y.toFixed(2)}</td><td>{r.ex.toFixed(2)},{r.ey.toFixed(2)}</td></tr>)}</tbody></table>
     {live.st?.sensors && m.raw_odo_err_mean !== undefined && <BarChart title="Mean position error, metres (lower is better)" bars={[{ label: "raw odometry", value: m.raw_odo_err_mean, color: "var(--bad)" }, { label: "EKF estimate", value: m.loc_err_mean, color: "var(--ok)" }, { label: "tracking vs plan", value: m.track_err_mean }]} fmt={(v) => v.toFixed(3)} />}
     <p className="note">Synthetic sensors with a perfect known map — optimistic (see docs/LOCALIZATION.md).</p></section>
-    <aside className="card"><h2>ArUco perception (recorded, synthetic frames)</h2>{pp && <BarChart title="Median position error vs distance, cm" bars={pp} fmt={(v) => v.toFixed(1)} />}<div className="mdbox"><MdTables text={perc.split("## Preprocessing: CLAHE")[0]} /></div></aside></>;
+    <section className="card full"><h2>ArUco perception (recorded evaluation, synthetic frames — not live)</h2>{pp && <BarChart title="Median position error vs distance, cm" bars={pp} fmt={(v) => v.toFixed(1)} />}<div className="mdbox"><MdTables text={perc.split("## Preprocessing: CLAHE")[0]} /></div></section></>;
 }
 
 function FailureView({ live, scenarios, dark }: { live: Live; scenarios: ReturnType<typeof useScenarios>; dark: boolean }) {
@@ -188,13 +188,27 @@ function FailureView({ live, scenarios, dark }: { live: Live; scenarios: ReturnT
     <aside style={{ display: "grid", gap: 12, alignContent: "start" }}><section className="card"><h2>Recovery metrics</h2><MetricsPanel snap={live.snap} /></section><section className="card"><h2>Events</h2><EventLog live={live} /></section></aside></>;
 }
 
+function shortCfg(c: string) {
+  if (c.startsWith("baseline")) return "baseline (orig.)";
+  if (c.startsWith("…")) return "↳ repeat run";
+  const ex = c.includes("exclusive ON") ? "excl. ON" : "excl. OFF", inc = c.includes("incremental") ? "incremental" : "default";
+  return `${ex} · ${inc}`;
+}
+function Stat({ label, value }: { label: string; value: string }) { return <div className="stat"><div className="statv">{value}</div><div className="statl">{label}</div></div>; }
+
 function BenchView({ live }: { live: Live }) {
-  const [health, setHealth] = useState<any>(null), [metrics, setMetrics] = useState(""), [scal, setScal] = useState("");
+  const [health, setHealth] = useState<any>(null), [metrics, setMetrics] = useState(""), [audit, setAudit] = useState("");
   useEffect(() => { const f = () => { get("/api/health").then(setHealth).catch(() => setHealth({ status: "unreachable" })); fetch("/metrics").then((r) => r.text()).then(setMetrics).catch(() => {}); }; f(); const t = setInterval(f, 3000); return () => clearInterval(t); }, []);
-  useEffect(() => { fetch("/api/results/fleet_scaling.md").then((r) => r.ok ? r.text() : "").then(setScal); }, []);
-  return <><section className="card"><h2>Service health</h2><div className="kv"><span>API</span><span data-testid="health">{health?.status ?? "…"}</span><span>Engine process</span><span>{String(health?.engine_alive)}</span><span>WebSocket</span><span>{live.connected ? "connected" : "disconnected"}</span><span>Uptime</span><span>{health?.uptime_s}s</span></div>
-    <h2>Prometheus /metrics</h2><pre style={{ fontSize: 11, maxHeight: 300, overflow: "auto" }}>{metrics}</pre></section>
-    <aside className="card"><h2>Recorded fleet-scaling benchmark (measured earlier)</h2><div className="mdbox">{scal ? <MdTables text={scal} /> : "not recorded"}</div></aside></>;
+  useEffect(() => { fetch("/api/results/benchmark_audit.md").then((r) => r.ok ? r.text() : "").then(setAudit); }, []);
+  const mv = (k: string) => { const m = metrics.match(new RegExp(`^${k} ([-0-9.e+]+)$`, "m")); return m ? parseFloat(m[1]) : NaN; };
+  const ms = (v: number) => (isFinite(v) ? `${(v * 1000).toFixed(1)} ms` : "—");
+  const rows = parseMdTable(audit, "configuration"), at50 = rows ? rows.map((r) => ({ label: shortCfg(r[0]), value: parseFloat(r[3]) })) : null;
+  return <><section className="card"><h2>Live service health</h2>
+    <div className="stats"><Stat label="API" value={health?.status ?? "…"} /><Stat label="C++ engine" value={health?.engine_alive ? "alive" : "down"} /><Stat label="WebSocket" value={live.connected ? "connected" : "down"} /><Stat label="Uptime" value={`${Math.round(health?.uptime_s ?? 0)} s`} />
+      <Stat label="Engine step p95" value={ms(mv("fleetforge_step_latency_seconds_p95"))} /><Stat label="Engine RSS" value={isFinite(mv("fleetforge_engine_rss_megabytes")) ? `${mv("fleetforge_engine_rss_megabytes").toFixed(1)} MB` : "—"} /><Stat label="Tick" value={String(mv("fleetforge_tick") || 0)} /><Stat label="Collisions" value={String(mv("fleetforge_collisions_total") || 0)} /></div>
+    <span data-testid="health" hidden>{health?.status}</span>
+    <details><summary>Raw Prometheus /metrics</summary><pre style={{ fontSize: 11, maxHeight: 300, overflow: "auto" }}>{metrics}</pre></details></section>
+    <section className="card full"><h2>Recorded benchmark audit (not live)</h2>{at50 && <BarChart title="Wall ms at 50 robots, 1000 ticks (lower is better)" bars={at50} fmt={(v) => v.toFixed(0)} />}<div className="mdbox">{audit ? <MdTables text={audit} /> : "not recorded"}</div></section></>;
 }
 
 export function App() {

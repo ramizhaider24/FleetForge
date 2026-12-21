@@ -139,3 +139,13 @@ def test_engine_crash_is_detected_and_restarted(client):
     assert orch.engine.restarts == before + 1
     assert client.get("/api/health").json()["status"] == "ok"
     assert client.get("/api/state").json()["snapshot"]["tick"] == 0
+
+
+def test_configure_broadcast_reports_paused_state(client):
+    """Regression: loading a scenario while running must tell clients the simulation is now paused."""
+    client.post("/api/control", json={"cmd": "start"})
+    with client.websocket_connect("/ws") as ws:
+        ws.receive_json(); ws.receive_json()
+        client.post("/api/control", json={"cmd": "load", "name": "single_robot"})
+        m = ws.receive_json()
+        assert m["type"] == "configured" and m["running"] is False

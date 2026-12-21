@@ -25,4 +25,10 @@ test("capture views", async ({ page }) => {
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "+50" }).click();
   await page.waitForTimeout(300); await page.screenshot({ path: `${out}/failure-simulation.png` });
   await page.getByRole("tab", { name: "Benchmarks & health" }).click(); await page.waitForTimeout(800); await page.screenshot({ path: `${out}/benchmarks-health.png` });
+  await page.getByRole("tab", { name: "Live simulator" }).click(); await page.getByRole("button", { name: "Dark" }).click();
+  await page.getByRole("tab", { name: "Algorithm lab" }).click(); await page.getByRole("button", { name: "Compare schedulers" }).click();
+  await expect(page.getByRole("table", { name: "Lab results" })).toBeVisible({ timeout: 60000 }); await page.screenshot({ path: `${out}/algorithm-lab-dark.png` });
+  await page.getByRole("button", { name: "Dark" }).click();
+  await page.setViewportSize({ width: 390, height: 844 }); await page.getByRole("tab", { name: "Live simulator" }).click(); await page.waitForTimeout(400);
+  await page.screenshot({ path: `${out}/mobile-live.png` });
 });

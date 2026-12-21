@@ -23,4 +23,13 @@ Reading these results honestly:
 - Planner comparison (prioritized vs CBS) is in PROGRESS.md as a single run, not a benchmark.
 
 ## Performance engineering (wall-clock) — see docs/CONCURRENCY.md
-Hardware/methodology are recorded there. Summary of measured effects (3 seeds, medians): flat hash sets ≈2.2x with identical outputs; incremental replanning 17.9x at 25 robots and 92.6x at 50 robots versus the original baseline (different plans, 0 collisions); thread-pool batches 6.8x on 12 threads (5.2x on 6). Fleet of 100 robots ran in ~1.1 s per 1000 ticks (incremental) but completes only ~29% of released orders — saturated.
+Hardware/methodology are recorded there. Summary of measured effects (3 seeds, medians) — **see results/benchmark_audit.md for the audited, separated version, which supersedes the combined figures that used to be here**: equivalent-implementation changes (flat hash sets, bounded search horizon) 2.0x at 25 robots and 2.1x at 50 with identical completed-order counts; incremental replanning (an algorithmic change, different plans) a further 8x / 40x with exclusive pickup ON; the exclusive-pickup policy fix changes the workload outcome and is not a like-for-like speedup; thread-pool batches 6.8x on 12 threads (5.2x on 6). Fleet of 100 robots ran in ~1.1 s per 1000 ticks (incremental) but completes only ~29% of released orders — saturated.
+
+## Audit (2026-12-21)
+Full table, method and caveats: results/benchmark_audit.md (raw runs: results/bench_*.json, `scripts/bench_fleet.py`).
+- Repeat runs of the same configuration agree within ~1% wall time and are bit-identical in completed counts.
+- The earlier "17.9x / 92.6x" headline combined three different effects and is retired; use the per-effect figures.
+- Collision counts are 0 in every benchmark run, but that is a statement about these seeds/workloads only.
+- Scenario matrix (results/scenario_matrix.md) shows 0 collisions over 14 scenarios x 3 seeds; this is not a proof of collision freedom.
+- Peak-RSS fields in older raw files are unreliable (unit handling) and are not used for any claim.
+- All numbers: one Intel i7-9750H laptop, synthetic workloads, wall-clock timings.

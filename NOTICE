@@ -2,3 +2,5 @@ FleetForge — portfolio project, developed with AI assistance (Claude Code). Co
 
 Third-party software used: GoogleTest and Google Benchmark (BSD-3-Clause, fetched at build time), OpenCV (Apache-2.0, Docker image only), ROS 2 Humble (Apache-2.0, Docker image only), FastAPI/uvicorn/pydantic (MIT/BSD), React (MIT), Vite/Vitest/Playwright (MIT/Apache-2.0).
 All sensor data, camera frames, maps and benchmarks are synthetic. No physical-robot validation has been performed. "Amazon" is not affiliated with this project.
+
+FleetForge original code: MIT License (see LICENSE). Third-party components: THIRD_PARTY_NOTICES.md.

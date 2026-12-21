@@ -65,7 +65,7 @@ class Orchestrator:
         self.snapshot = await self.engine.request({"cmd": "snapshot"})
         self.scenario_meta = {k: scen.get(k) for k in ("name", "title", "description", "expect", "limitation", "ticks")}
         log.info("configured scenario=%s robots=%s", scen["name"], self.static["robots"])
-        await self.broadcast({"type": "configured", "static": self.static, "meta": self.scenario_meta})
+        await self.broadcast({"type": "configured", "static": self.static, "meta": self.scenario_meta, "running": self.running, "speed": self.speed})
         await self.broadcast(self.snapshot)
 
     async def load(self, name):
@@ -369,7 +369,7 @@ RESULTS = ROOT / "results"
 async def results(name: str):
     """Serves recorded benchmark/evaluation artifacts (measured earlier by scripts; not generated on request)."""
     allowed = {"scheduler_comparison.json", "fleet_scaling.md", "threads_r25_inc0.json", "threads_r25_inc1.json", "saturation_experiment.json", "drain_experiment.json",
-               "localization_mapped.jsonl", "perception_eval.md", "micro_benchmarks.txt", "ros2_integration.txt", "scheduler_comparison.md", "drain_experiment.md", "saturation_experiment.md"}
+               "localization_mapped.jsonl", "perception_eval.md", "micro_benchmarks.txt", "ros2_integration.txt", "scheduler_comparison.md", "drain_experiment.md", "saturation_experiment.md", "benchmark_audit.md", "scenario_matrix.md", "coverage.txt"}
     f = RESULTS / name
     if name not in allowed or not f.is_file():
         raise HTTPException(404, "no such result")
